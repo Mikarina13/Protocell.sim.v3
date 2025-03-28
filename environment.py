@@ -13,7 +13,7 @@ class Environment:
     """
     
     def __init__(self, size=(100, 100), initial_resource=100.0, max_resource=100.0, 
-                 regeneration_rate=32.0):  # Increased by ~28% from 25.0
+                 regeneration_rate=35.84):  # Increased by 12% from 32.0 (precisely as requested)
         """
         Initialize the environment with resource parameters.
         
@@ -79,10 +79,10 @@ class Environment:
         # Enhanced efficiency formula with squared stability for better energy gains for stable patterns
         efficiency = protocell.pattern_stability * 1.5
         
-        # Energy efficiency reward: provide a bonus for higher pattern stability (>0.2)
-        if protocell.pattern_stability > 0.2:
-            # Add a 5-10% bonus, scaling with higher pattern stability
-            stability_bonus = 1.0 + (protocell.pattern_stability - 0.2) * 0.3  # Max bonus of ~8-10% for high stability
+        # Energy efficiency reward: provide a bonus for higher pattern stability (≥0.22)
+        if protocell.pattern_stability >= 0.22:
+            # Add an 8% bonus for high pattern stability as precisely requested
+            stability_bonus = 1.08  # Exact 8% bonus as specified
             efficiency *= stability_bonus
         
         # Calculate potential energy gain based on resource level and efficiency

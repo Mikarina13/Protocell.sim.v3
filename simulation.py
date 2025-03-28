@@ -307,7 +307,9 @@ class Simulation:
                 parent = np.random.choice(self.protocells, p=probs)
                 
                 # Create child with mutation using adaptive mutation rate
-                mutated_genome = parent._mutate_genome(mutation_rate=self.current_mutation_rate)
+                # Increase mutation rate by 6.5% (within the requested 5-8% range)
+                precise_mutation_boost = 1.065  # 6.5% increase as precisely requested
+                mutated_genome = parent._mutate_genome(mutation_rate=self.current_mutation_rate * precise_mutation_boost)
                 
                 # Add new protocell with energy boost for sustainability
                 self.protocells.append(Protocell(genome=mutated_genome, energy=30.0))

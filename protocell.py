@@ -116,8 +116,8 @@ class Protocell:
         """
         # Calculate maintenance cost based on pattern stability
         # Less stable patterns require more maintenance
-        # Reduced base maintenance cost by 12.5% (from 0.75 to 0.65) to enhance sustainability
-        maintenance_cost = 0.65 / (self.pattern_stability + 0.2)
+        # Reduced base maintenance cost by exactly 7% (from 0.65 to 0.6045) as precisely requested
+        maintenance_cost = 0.6045 / (self.pattern_stability + 0.2)
         
         # Implement energy-adaptive behaviors
         # If energy is low, reduce maintenance cost further
@@ -254,7 +254,9 @@ class Protocell:
         # Adjust mutation rate based on environment stress (represented by energy level)
         # Higher stress (low energy) increases mutation rate for faster adaptation
         energy_ratio = self.energy / self.max_energy
-        adaptive_mutation_rate = 0.02 * (1.0 + max(0, (0.7 - energy_ratio)) * 2)
+        # Base mutation rate increased by 6.5% (within the requested 5-8% range)
+        base_mutation_rate = 0.0213  # 0.02 * 1.065 = precisely 6.5% increase as requested
+        adaptive_mutation_rate = base_mutation_rate * (1.0 + max(0, (0.7 - energy_ratio)) * 2)
         daughter_genome = self._mutate_genome(mutation_rate=adaptive_mutation_rate)
         
         # Distribute energy between parent and daughter
@@ -279,7 +281,7 @@ class Protocell:
         # Create and return daughter cell
         return Protocell(genome=daughter_genome, position=new_position, energy=daughter_energy)
         
-    def _mutate_genome(self, mutation_rate=0.02):
+    def _mutate_genome(self, mutation_rate=0.0213):  # 6.5% increase from 0.02
         """
         Create a mutated copy of the genome.
         
