@@ -1,0 +1,296 @@
+import numpy as np
+import pandas as pd
+import time
+from collections import defaultdict
+import os
+from environment import Environment
+from protocell import Protocell
+from utils import calculate_genetic_diversity, calculate_pattern_entropy
+
+class Simulation:
+    """
+    Coordinates the simulation, updating protocells and the environment each step.
+    
+    Attributes:
+        environment (Environment): Environment instance
+        protocells (list): List of Protocell instances
+        history (dict): History of simulation metrics
+        step_count (int): Number of steps executed
+        config (dict): Simulation configuration parameters
+    """
+    
+    def __init__(self, environment=None, protocells=None, config=None):
+        """
+        Initialize simulation with environment and protocells.
+        
+        Args:
+            environment (Environment, optional): Environment instance
+            protocells (list, optional): List of Protocell instances
+            config (dict, optional): Simulation configuration parameters
+        """
+        # Set default configuration
+        self.config = {
+            'max_steps': 1000,
+            'initial_population': 30,
+            'min_population': 10,
+            'max_population': 100,
+            'data_output_interval': 10,
+            'visualization_interval': 50,
+            'auto_repopulate': True,
+            'mutation_rate': 0.02
+        }
+        
+        # Update with user configuration if provided
+        if config:
+            self.config.update(config)
+            
+        # Create environment if not provided
+        if environment is None:
+            self.environment = Environment(
+                size=(100, 100),
+                initial_resource=100.0,
+                max_resource=100.0,
+                regeneration_rate=10.0
+            )
+        else:
+            self.environment = environment
+            
+        # Create initial protocells if not provided
+        if protocells is None:
+            self.protocells = [Protocell() for _ in range(self.config['initial_population'])]
+        else:
+            self.protocells = protocells
+            
+        # Initialize history dictionary
+        self.history = defaultdict(list)
+        self.step_count = 0
+        
+        # Initialize metrics
+        self._update_metrics()
+        
+    def run_step(self, repopulate=None):
+        """
+        Execute one simulation step, updating environment and protocells.
+        
+        Args:
+            repopulate (bool, optional): Whether to repopulate if population is low
+            
+        Returns:
+            dict: Updated metrics
+        """
+        if repopulate is None:
+            repopulate = self.config['auto_repopulate']
+            
+        # Increment step counter
+        self.step_count += 1
+        
+        # First, regenerate environment resources
+        self.environment.regenerate_resources()
+        
+        # Track total energy gained by all protocells in this step
+        total_energy_gain = 0
+        
+        # Update each protocell's energy and grow/divide if possible
+        new_protocells = []
+        for protocell in self.protocells:
+            # Update energy and track gain
+            energy_gain = protocell.update_energy(self.environment)
+            total_energy_gain += energy_gain
+            
+            # Attempt to grow
+            protocell.grow()
+            
+            # Check for division
+            if protocell.can_divide():
+                # Create new daughter cell
+                daughter = protocell.divide()
+                new_protocells.append(daughter)
+                
+        # Deplete resources based on total energy gained
+        self.environment.deplete_resources(total_energy_gain)
+        
+        # Add new protocells to population
+        self.protocells.extend(new_protocells)
+        
+        # Remove dead protocells
+        self.protocells = [p for p in self.protocells if p.is_alive()]
+        
+        # Repopulate if needed and enabled
+        if repopulate and len(self.protocells) < self.config['min_population']:
+            self._repopulate()
+            
+        # Limit population if exceeds maximum
+        if len(self.protocells) > self.config['max_population']:
+            # Sort by energy and keep the highest
+            self.protocells.sort(key=lambda p: p.energy, reverse=True)
+            self.protocells = self.protocells[:self.config['max_population']]
+            
+        # Update metrics
+        self._update_metrics()
+        
+        # Return current metrics
+        return {k: v[-1] if v else None for k, v in self.history.items()}
+
+    def run_simulation(self, steps=None, callback=None):
+        """
+        Run simulation for a specified number of steps.
+        
+        Args:
+            steps (int, optional): Number of steps to run
+            callback (callable, optional): Function to call after each step
+            
+        Returns:
+            dict: Final simulation metrics
+        """
+        if steps is None:
+            steps = self.config['max_steps']
+            
+        start_time = time.time()
+        
+        for i in range(steps):
+            # Run a single step
+            metrics = self.run_step()
+            
+            # Call callback if provided
+            if callback and callable(callback):
+                continue_sim = callback(i, metrics, self)
+                if continue_sim is False:
+                    break
+                    
+            # Output data at specified intervals
+            if i % self.config['data_output_interval'] == 0:
+                self._log_data()
+                
+        end_time = time.time()
+        print(f"Simulation completed in {end_time - start_time:.2f} seconds")
+        
+        # Save final state
+        self.save_final_state()
+        
+        return {k: v[-1] if v else None for k, v in self.history.items()}
+        
+    def _update_metrics(self):
+        """Update simulation metrics and store in history."""
+        if not self.protocells:
+            # If no protocells, record zero values
+            self.history['population_size'].append(0)
+            self.history['avg_energy'].append(0)
+            self.history['genetic_diversity'].append(0)
+            self.history['pattern_entropy'].append(0)
+            self.history['resource_level'].append(self.environment.resource_level)
+            self.history['avg_pattern_stability'].append(0)
+            self.history['avg_age'].append(0)
+            self.history['pattern_types'].append({})
+            return
+            
+        # Basic metrics
+        self.history['population_size'].append(len(self.protocells))
+        self.history['avg_energy'].append(np.mean([p.energy for p in self.protocells]))
+        self.history['resource_level'].append(self.environment.resource_level)
+        
+        # Genetic diversity (average Hamming distance between genomes)
+        self.history['genetic_diversity'].append(calculate_genetic_diversity(self.protocells))
+        
+        # Pattern entropy (diversity of pattern types)
+        pattern_types = [p.pattern_type for p in self.protocells]
+        self.history['pattern_entropy'].append(calculate_pattern_entropy(pattern_types))
+        
+        # Pattern stability
+        self.history['avg_pattern_stability'].append(np.mean([p.pattern_stability for p in self.protocells]))
+        
+        # Age statistics
+        self.history['avg_age'].append(np.mean([p.age for p in self.protocells]))
+        
+        # Count of pattern types
+        pattern_type_counts = {}
+        for p in self.protocells:
+            pattern_type_counts[p.pattern_type] = pattern_type_counts.get(p.pattern_type, 0) + 1
+        self.history['pattern_types'].append(pattern_type_counts)
+        
+    def _repopulate(self):
+        """Add new protocells if population is below minimum threshold."""
+        current_pop = len(self.protocells)
+        target_pop = max(self.config['min_population'], current_pop * 2)
+        target_pop = min(target_pop, self.config['max_population'])
+        
+        # Number of new protocells to add
+        num_new = target_pop - current_pop
+        
+        if num_new <= 0:
+            return
+            
+        # If we have existing protocells, derive new ones from them
+        if current_pop > 0:
+            # Select parents with probability proportional to energy
+            energies = np.array([p.energy for p in self.protocells])
+            probs = energies / np.sum(energies)
+            
+            for _ in range(num_new):
+                # Select parent
+                parent = np.random.choice(self.protocells, p=probs)
+                
+                # Create child with mutation
+                mutated_genome = parent._mutate_genome(mutation_rate=self.config['mutation_rate'])
+                
+                # Add new protocell
+                self.protocells.append(Protocell(genome=mutated_genome, energy=25.0))
+        else:
+            # If no protocells exist, create completely new ones
+            for _ in range(num_new):
+                self.protocells.append(Protocell(energy=25.0))
+                
+    def _log_data(self):
+        """Log current simulation data to CSV."""
+        # Create data directory if it doesn't exist
+        os.makedirs('data', exist_ok=True)
+        
+        # Format timestamp
+        timestamp = time.strftime("%Y%m%d-%H%M%S")
+        
+        # Save current history to CSV
+        history_df = pd.DataFrame({
+            'step': list(range(self.step_count + 1)),
+            'population_size': self.history['population_size'],
+            'avg_energy': self.history['avg_energy'],
+            'resource_level': self.history['resource_level'],
+            'genetic_diversity': self.history['genetic_diversity'],
+            'pattern_entropy': self.history['pattern_entropy'],
+            'avg_pattern_stability': self.history['avg_pattern_stability'],
+            'avg_age': self.history['avg_age']
+        })
+        
+        history_df.to_csv(f'data/simulation_history.csv', index=False)
+        
+    def save_final_state(self):
+        """Save final state of all protocells to CSV."""
+        if not self.protocells:
+            print("No protocells to save")
+            return
+            
+        # Create data directory if it doesn't exist
+        os.makedirs('data', exist_ok=True)
+        
+        # Extract state dictionaries for all protocells
+        protocell_states = [p.get_state_dict() for p in self.protocells]
+        
+        # Convert to DataFrame
+        protocell_df = pd.DataFrame(protocell_states)
+        
+        # Save to CSV
+        protocell_df.to_csv(f'data/final_protocells.csv', index=False)
+        
+    def get_history(self):
+        """Get simulation history dictionary."""
+        return self.history
+        
+    def get_protocells(self):
+        """Get current protocells list."""
+        return self.protocells
+        
+    def get_environment(self):
+        """Get environment instance."""
+        return self.environment
+        
+    def get_step_count(self):
+        """Get current step count."""
+        return self.step_count

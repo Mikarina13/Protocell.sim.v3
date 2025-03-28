@@ -1,0 +1,363 @@
+import streamlit as st
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import os
+import time
+from environment import Environment
+from protocell import Protocell
+from simulation import Simulation
+from reaction_diffusion import simulate_reaction_diffusion, analyze_pattern
+from visualization import (
+    plot_simulation_history, 
+    plot_reaction_diffusion, 
+    plot_protocell_metrics,
+    fig_to_base64
+)
+from utils import load_simulation_from_csv
+
+# Set page configuration
+st.set_page_config(
+    page_title="Protocell Evolution Simulation",
+    page_icon="🧬",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Initialize session state
+if 'simulation' not in st.session_state:
+    st.session_state.simulation = None
+if 'running' not in st.session_state:
+    st.session_state.running = False
+if 'step_count' not in st.session_state:
+    st.session_state.step_count = 0
+if 'last_update_time' not in st.session_state:
+    st.session_state.last_update_time = time.time()
+
+def create_new_simulation(config):
+    """Create a new simulation with the given configuration."""
+    environment = Environment(
+        initial_resource=config['initial_resource'],
+        max_resource=config['max_resource'],
+        regeneration_rate=config['regeneration_rate']
+    )
+    
+    protocells = [Protocell() for _ in range(config['initial_population'])]
+    
+    simulation_config = {
+        'max_steps': config['max_steps'],
+        'initial_population': config['initial_population'],
+        'min_population': config['min_population'],
+        'max_population': config['max_population'],
+        'data_output_interval': 10,
+        'visualization_interval': 1,
+        'auto_repopulate': config['auto_repopulate'],
+        'mutation_rate': config['mutation_rate']
+    }
+    
+    return Simulation(environment, protocells, simulation_config)
+
+def load_existing_simulation():
+    """Load an existing simulation from CSV files."""
+    if os.path.exists('data/simulation_history.csv') and os.path.exists('data/final_protocells.csv'):
+        environment, protocells, history = load_simulation_from_csv(
+            'data/simulation_history.csv',
+            'data/final_protocells.csv'
+        )
+        
+        if environment and protocells:
+            simulation = Simulation(environment, protocells)
+            # Update history with loaded data
+            simulation.history = history
+            simulation.step_count = len(history['population_size']) - 1
+            return simulation
+    
+    return None
+
+def run_simulation_step():
+    """Run a single simulation step and update the UI."""
+    if st.session_state.simulation and st.session_state.running:
+        # Check if we've reached max steps
+        if (st.session_state.step_count >= st.session_state.simulation.config['max_steps']):
+            st.session_state.running = False
+            return
+        
+        # Run step and update count
+        st.session_state.simulation.run_step()
+        st.session_state.step_count = st.session_state.simulation.step_count
+        
+        # Update time
+        current_time = time.time()
+        st.session_state.last_update_time = current_time
+
+def toggle_simulation():
+    """Toggle the simulation running state."""
+    st.session_state.running = not st.session_state.running
+
+def reset_simulation():
+    """Reset the simulation to initial state."""
+    st.session_state.simulation = None
+    st.session_state.running = False
+    st.session_state.step_count = 0
+
+# Sidebar with simulation controls
+st.sidebar.title("Simulation Controls")
+
+# Create or load simulation
+if st.session_state.simulation is None:
+    st.sidebar.header("Create New Simulation")
+    
+    # Environment parameters
+    st.sidebar.subheader("Environment Parameters")
+    initial_resource = st.sidebar.slider("Initial Resource Level", 50, 200, 100)
+    max_resource = st.sidebar.slider("Max Resource Level", 50, 200, 100)
+    regeneration_rate = st.sidebar.slider("Resource Regeneration Rate", 1.0, 20.0, 10.0)
+    
+    # Population parameters
+    st.sidebar.subheader("Population Parameters")
+    initial_population = st.sidebar.slider("Initial Population", 10, 100, 30)
+    min_population = st.sidebar.slider("Minimum Population", 5, 50, 10)
+    max_population = st.sidebar.slider("Maximum Population", 20, 200, 100)
+    
+    # Evolution parameters
+    st.sidebar.subheader("Evolution Parameters")
+    mutation_rate = st.sidebar.slider("Mutation Rate", 0.001, 0.1, 0.02, format="%.3f")
+    auto_repopulate = st.sidebar.checkbox("Auto-Repopulate", True)
+    
+    # Simulation parameters
+    st.sidebar.subheader("Simulation Parameters")
+    max_steps = st.sidebar.slider("Maximum Steps", 100, 2000, 1000)
+    
+    # Create config dictionary
+    config = {
+        'initial_resource': initial_resource,
+        'max_resource': max_resource,
+        'regeneration_rate': regeneration_rate,
+        'initial_population': initial_population,
+        'min_population': min_population,
+        'max_population': max_population,
+        'mutation_rate': mutation_rate,
+        'auto_repopulate': auto_repopulate,
+        'max_steps': max_steps
+    }
+    
+    # Create/load buttons
+    col1, col2 = st.sidebar.columns(2)
+    with col1:
+        if st.button("Create New", key="create_new"):
+            st.session_state.simulation = create_new_simulation(config)
+            st.session_state.step_count = 0
+    
+    with col2:
+        if st.button("Load Existing", key="load_existing"):
+            loaded_simulation = load_existing_simulation()
+            if loaded_simulation:
+                st.session_state.simulation = loaded_simulation
+                st.session_state.step_count = loaded_simulation.step_count
+            else:
+                st.error("Failed to load existing simulation. Files not found or corrupted.")
+
+# If simulation exists, show control buttons
+if st.session_state.simulation is not None:
+    st.sidebar.subheader("Simulation Controls")
+    
+    col1, col2, col3 = st.sidebar.columns(3)
+    with col1:
+        if st.button("▶️ Run" if not st.session_state.running else "⏸️ Pause"):
+            toggle_simulation()
+    
+    with col2:
+        if st.button("▶️ Step"):
+            run_simulation_step()
+    
+    with col3:
+        if st.button("🔄 Reset"):
+            reset_simulation()
+    
+    # Show current simulation stats
+    st.sidebar.subheader("Current Stats")
+    
+    if st.session_state.simulation:
+        history = st.session_state.simulation.history
+        current_step = st.session_state.simulation.step_count
+        
+        if current_step > 0:
+            st.sidebar.text(f"Step: {current_step}")
+            st.sidebar.text(f"Population: {history['population_size'][-1]}")
+            st.sidebar.text(f"Avg Energy: {history['avg_energy'][-1]:.2f}")
+            st.sidebar.text(f"Resource Level: {history['resource_level'][-1]:.2f}")
+            st.sidebar.text(f"Pattern Types:")
+            
+            # Show pattern type distribution
+            if 'pattern_types' in history and history['pattern_types']:
+                pattern_counts = history['pattern_types'][-1]
+                for pattern, count in pattern_counts.items():
+                    st.sidebar.text(f"  - {pattern}: {count}")
+    
+    # Pattern Explorer
+    st.sidebar.subheader("Pattern Explorer")
+    st.sidebar.text("Explore reaction-diffusion patterns")
+    
+    f_param = st.sidebar.slider("Feed Rate (F)", 0.01, 0.15, 0.055, 0.005)
+    k_param = st.sidebar.slider("Kill Rate (K)", 0.01, 0.07, 0.062, 0.002)
+    
+    if st.sidebar.button("Generate Pattern"):
+        with st.spinner("Generating pattern..."):
+            pattern_result = analyze_pattern(f_param, k_param, 0.2, 0.8)
+            st.session_state.pattern_result = pattern_result
+
+# Main content area
+st.title("Protocell Evolution Simulation")
+
+if st.session_state.simulation is None:
+    # Show welcome message if no simulation is running
+    st.write("""
+    ## Welcome to the Protocell Evolution Simulation
+    
+    This interactive simulation models the evolution of protocells based on reaction-diffusion 
+    patterns, exploring concepts related to the origins of life.
+    
+    ### Key Features:
+    - **Dynamic Resource Management**: Resources regenerate and deplete based on protocell consumption
+    - **Adaptive Behaviors**: Protocells adjust growth and division based on energy levels
+    - **Pattern-Based Efficiency**: Different reaction-diffusion patterns have varying energy efficiencies
+    - **Evolutionary Dynamics**: Genomes mutate and pass to offspring, allowing for adaptation
+    
+    ### Getting Started:
+    1. Configure simulation parameters in the sidebar
+    2. Click "Create New" to start a fresh simulation or "Load Existing" to continue a previous run
+    3. Use the controls to run, pause, step through, or reset the simulation
+    4. Explore the visualizations and data to understand the evolutionary dynamics
+    
+    ### Pattern Explorer:
+    Use the Pattern Explorer in the sidebar to generate and visualize different reaction-diffusion patterns.
+    """)
+    
+    # Show pattern explorer results if available
+    if hasattr(st.session_state, 'pattern_result'):
+        pattern = st.session_state.pattern_result
+        st.subheader(f"Sample Pattern: {pattern['pattern_type'].title()}")
+        
+        col1, col2 = st.columns(2)
+        with col1:
+            fig, _ = plot_reaction_diffusion(pattern['u'], pattern['v'], 
+                                            f"Pattern Type: {pattern['pattern_type'].title()}")
+            st.pyplot(fig)
+        
+        with col2:
+            st.write(f"**Pattern Type:** {pattern['pattern_type'].title()}")
+            st.write(f"**Stability:** {pattern['stability']:.3f}")
+            st.write(f"**Complexity:** {pattern['complexity']:.3f}")
+            st.write(f"**Scale:** {pattern['scale']:.3f}")
+            st.write("""
+            **Pattern Properties:**
+            - **Stability**: Higher values mean more stable patterns that require less energy to maintain
+            - **Complexity**: Measures the information content or entropy of the pattern
+            - **Scale**: Approximate measure of the pattern's wavelength or feature size
+            """)
+else:
+    # Run a simulation step if it's set to running
+    if st.session_state.running:
+        run_simulation_step()
+        st.experimental_rerun()
+    
+    # Show simulation visualizations
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        # Show simulation history plots
+        st.subheader("Simulation History")
+        history = st.session_state.simulation.history
+        if history and len(history['population_size']) > 1:
+            fig, _ = plot_simulation_history(history)
+            st.pyplot(fig)
+        else:
+            st.info("Run the simulation to see history plots")
+    
+    with col2:
+        # Show protocell metrics
+        st.subheader("Protocell Population")
+        protocells = st.session_state.simulation.get_protocells()
+        if protocells:
+            fig, _ = plot_protocell_metrics(protocells)
+            st.pyplot(fig)
+        else:
+            st.info("No protocells currently in the simulation")
+    
+    # Show selected protocell details
+    st.subheader("Individual Protocell Details")
+    
+    if protocells:
+        # Group protocells by pattern type
+        pattern_groups = {}
+        for p in protocells:
+            if p.pattern_type not in pattern_groups:
+                pattern_groups[p.pattern_type] = []
+            pattern_groups[p.pattern_type].append(p)
+        
+        # Create tabs for each pattern type
+        pattern_tabs = st.tabs(list(pattern_groups.keys()))
+        
+        for i, pattern_type in enumerate(pattern_groups.keys()):
+            with pattern_tabs[i]:
+                group_protocells = pattern_groups[pattern_type]
+                
+                # Select a representative protocell from this group
+                selected_protocell = max(group_protocells, key=lambda p: p.pattern_stability)
+                
+                # Create columns
+                col1, col2 = st.columns([1, 2])
+                
+                with col1:
+                    # Show protocell details
+                    st.write(f"**ID:** {id(selected_protocell) % 10000}")
+                    st.write(f"**Energy:** {selected_protocell.energy:.2f}")
+                    st.write(f"**Age:** {selected_protocell.age}")
+                    st.write(f"**Radius:** {selected_protocell.radius:.2f}")
+                    st.write(f"**Pattern Type:** {selected_protocell.pattern_type}")
+                    st.write(f"**Pattern Stability:** {selected_protocell.pattern_stability:.3f}")
+                    st.write("**Parameters:**")
+                    for param, value in selected_protocell.parameters.items():
+                        st.write(f"  - {param}: {value:.3f}")
+                
+                with col2:
+                    # Generate and show pattern
+                    f = selected_protocell.parameters['f']
+                    k = selected_protocell.parameters['k']
+                    da = selected_protocell.parameters['da']
+                    db = selected_protocell.parameters['db']
+                    
+                    # Only regenerate if pattern doesn't exist
+                    if not hasattr(st.session_state, f'pattern_{id(selected_protocell) % 10000}'):
+                        with st.spinner("Generating pattern..."):
+                            u, v = simulate_reaction_diffusion(f, k, da, db, grid_size=50, steps=100)
+                            st.session_state[f'pattern_{id(selected_protocell) % 10000}'] = (u, v)
+                    
+                    u, v = st.session_state[f'pattern_{id(selected_protocell) % 10000}']
+                    fig, _ = plot_reaction_diffusion(u, v, f"{pattern_type.title()} Pattern")
+                    st.pyplot(fig)
+    else:
+        st.info("No protocells to display")
+    
+    # Data section
+    st.subheader("Data")
+    
+    # Show table of current protocells
+    if protocells:
+        # Convert protocells to DataFrame
+        protocell_data = [p.get_state_dict() for p in protocells]
+        df = pd.DataFrame(protocell_data)
+        
+        # Select columns to display
+        display_columns = ['energy', 'age', 'pattern_type', 'pattern_stability', 'f', 'k']
+        
+        # Show data
+        st.dataframe(df[display_columns])
+        
+        # Download buttons
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("Save Simulation Data"):
+                st.session_state.simulation._log_data()
+                st.session_state.simulation.save_final_state()
+                st.success("Simulation data saved to data directory")

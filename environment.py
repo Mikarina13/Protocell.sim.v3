@@ -1,0 +1,93 @@
+import numpy as np
+
+class Environment:
+    """
+    Manages the spatial and resource dynamics of the simulation.
+    
+    Attributes:
+        size (tuple): Dimensions of the environment
+        resource_level (float): Current resource level
+        max_resource_level (float): Maximum resource level
+        regeneration_rate (float): Rate at which resources regenerate per step
+        resource_history (list): History of resource levels over time
+    """
+    
+    def __init__(self, size=(100, 100), initial_resource=100.0, max_resource=100.0, 
+                 regeneration_rate=10.0):
+        """
+        Initialize the environment with resource parameters.
+        
+        Args:
+            size (tuple): Dimensions of the environment (width, height)
+            initial_resource (float): Initial resource level
+            max_resource (float): Maximum resource level
+            regeneration_rate (float): Rate at which resources regenerate per step
+        """
+        self.size = size
+        self.resource_level = initial_resource
+        self.max_resource_level = max_resource
+        self.regeneration_rate = regeneration_rate
+        self.resource_history = [initial_resource]
+        
+    def regenerate_resources(self):
+        """
+        Regenerate resources at the specified rate, capped at max_resource_level.
+        """
+        self.resource_level += self.regeneration_rate
+        if self.resource_level > self.max_resource_level:
+            self.resource_level = self.max_resource_level
+        self.resource_history.append(self.resource_level)
+            
+    def deplete_resources(self, amount):
+        """
+        Deplete resources by the specified amount.
+        
+        Args:
+            amount (float): Amount of resources to deplete
+            
+        Returns:
+            float: Actual amount depleted (may be less if not enough resources)
+        """
+        if amount <= 0:
+            return 0
+            
+        if amount > self.resource_level:
+            actual_amount = self.resource_level
+            self.resource_level = 0
+        else:
+            actual_amount = amount
+            self.resource_level -= actual_amount
+            
+        return actual_amount
+        
+    def get_energy_gain(self, protocell):
+        """
+        Calculate energy gain for a protocell based on its pattern stability
+        and current resource level.
+        
+        Args:
+            protocell: Protocell object with pattern_stability attribute
+            
+        Returns:
+            float: Energy gain amount
+        """
+        if self.resource_level <= 0:
+            return 0
+            
+        # Calculate efficiency based on pattern stability
+        # Higher stability leads to higher efficiency
+        efficiency = protocell.pattern_stability
+        
+        # Calculate potential energy gain based on resource level and efficiency
+        potential_gain = min(10.0, self.resource_level * 0.1) * efficiency
+        
+        # Return potential gain (resource depletion happens at the simulation level)
+        return potential_gain
+        
+    def get_resource_level(self):
+        """Get current resource level."""
+        return self.resource_level
+        
+    def get_resource_history(self):
+        """Get history of resource levels over time."""
+        return self.resource_history
