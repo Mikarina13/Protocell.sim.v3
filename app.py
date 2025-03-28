@@ -499,6 +499,94 @@ else:
                         mime="text/csv",
                         help="Contains detailed information about energy, age, pattern stability, and pattern types at each recorded step"
                     )
+                    
+                # Add a "Create Master File" button that combines all history and protocell files
+                if glob.glob('data/simulation_history_*.csv') or glob.glob('data/final_protocells_*.csv'):
+                    if st.button("Create and Download Master Results File"):
+                        # Create master history file
+                        master_history_df = pd.DataFrame()
+                        history_files = glob.glob('data/simulation_history_*.csv')
+                        
+                        # Process all history files
+                        for i, file_path in enumerate(history_files):
+                            try:
+                                # Extract the unique ID from filename
+                                file_id = os.path.basename(file_path).replace('simulation_history_', '').replace('.csv', '')
+                                
+                                # Read the CSV data
+                                df = pd.read_csv(file_path)
+                                
+                                # Add simulation ID column
+                                df['simulation_id'] = f"sim_{file_id}"
+                                
+                                # Append to master dataframe
+                                if i == 0:
+                                    master_history_df = df
+                                else:
+                                    master_history_df = pd.concat([master_history_df, df], ignore_index=True)
+                            except Exception as e:
+                                st.warning(f"Error processing file {file_path}: {e}")
+                        
+                        # Create master protocell file
+                        master_protocell_df = pd.DataFrame()
+                        protocell_files = glob.glob('data/final_protocells_*.csv')
+                        
+                        # Process all protocell files
+                        for i, file_path in enumerate(protocell_files):
+                            try:
+                                # Extract the unique ID from filename
+                                file_id = os.path.basename(file_path).replace('final_protocells_', '').replace('.csv', '')
+                                
+                                # Read the CSV data
+                                df = pd.read_csv(file_path)
+                                
+                                # Add simulation ID column
+                                df['simulation_id'] = f"sim_{file_id}"
+                                
+                                # Append to master dataframe
+                                if i == 0:
+                                    master_protocell_df = df
+                                else:
+                                    master_protocell_df = pd.concat([master_protocell_df, df], ignore_index=True)
+                            except Exception as e:
+                                st.warning(f"Error processing file {file_path}: {e}")
+                        
+                        # Save master files
+                        timestamp = time.strftime("%Y%m%d_%H%M%S")
+                        master_history_path = f'data/MASTER_history_{timestamp}.csv'
+                        master_protocell_path = f'data/MASTER_protocells_{timestamp}.csv'
+                        
+                        if not master_history_df.empty:
+                            master_history_df.to_csv(master_history_path, index=False)
+                        
+                        if not master_protocell_df.empty:
+                            master_protocell_df.to_csv(master_protocell_path, index=False)
+                        
+                        # Create a zip file containing both master files
+                        import zipfile
+                        
+                        master_zip_path = f'data/MASTER_combined_results_{timestamp}.zip'
+                        with zipfile.ZipFile(master_zip_path, 'w') as zipf:
+                            if not master_history_df.empty:
+                                zipf.write(master_history_path, os.path.basename(master_history_path))
+                            if not master_protocell_df.empty:
+                                zipf.write(master_protocell_path, os.path.basename(master_protocell_path))
+                        
+                        # Provide download button for the zip file
+                        with open(master_zip_path, 'rb') as f:
+                            master_data = f.read()
+                        
+                        st.download_button(
+                            label="Download Master Combined Results",
+                            data=master_data,
+                            file_name=f"MASTER_combined_results_{timestamp}.zip",
+                            mime="application/zip",
+                            help="Combined file containing all simulation history and protocell data"
+                        )
+                        
+                        st.success(f"Master file created successfully with data from {len(history_files)} history files and {len(protocell_files)} protocell files")
+                    
+                    st.info("The master file combines data from all your previous simulation runs, adding a unique simulation ID to each record for easy filtering and analysis.")
             
             with col2:
                 # Add sample data download section
