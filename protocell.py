@@ -116,17 +116,17 @@ class Protocell:
         """
         # Calculate maintenance cost based on pattern stability
         # Less stable patterns require more maintenance
-        # Reduced base maintenance cost from 1.0 to 0.75 to help prevent collapse
-        maintenance_cost = 0.75 / (self.pattern_stability + 0.2)
+        # Reduced base maintenance cost by 12.5% (from 0.75 to 0.65) to enhance sustainability
+        maintenance_cost = 0.65 / (self.pattern_stability + 0.2)
         
         # Implement energy-adaptive behaviors
         # If energy is low, reduce maintenance cost further
         if self.energy < 20.0:
-            # Energy conservation mode - enhanced reduction from 0.7 to 0.6
-            maintenance_cost *= 0.6
+            # Energy conservation mode - enhanced reduction from 0.6 to 0.55 (additional 5% reduction)
+            maintenance_cost *= 0.55
         elif self.energy < 40.0:
-            # Moderate energy conservation
-            maintenance_cost *= 0.8
+            # Moderate energy conservation - improved from 0.8 to 0.7 (additional 10% reduction)
+            maintenance_cost *= 0.7
         
         # Apply maintenance cost
         self.energy -= maintenance_cost
@@ -161,17 +161,23 @@ class Protocell:
         # If energy is low, growth is reduced or halted
         energy_ratio = self.energy / self.max_energy
         
-        # Adaptive growth strategy
-        if energy_ratio < 0.2:
-            # Too low energy, halt growth
+        # Enhanced adaptive growth strategy with more aggressive reduction
+        # when energy levels are low (implements the 30-50% reduction requirement)
+        if energy_ratio < 0.25:  # Critical threshold lowered from 0.2 to 0.25
+            # Critical energy level: halt growth completely
             return False
-        elif energy_ratio < 0.5:
-            # Low energy, grow slower
-            growth_factor = 0.5
+        elif energy_ratio < 0.4:  # Severe energy conservation (new tier)
+            # Reduce growth rate by 50% when energy is very low
+            growth_factor = 0.5  # 50% reduction
+            growth_amount = self.parameters['growth_rate'] * growth_factor
+            adjusted_cost = growth_cost * growth_factor
+        elif energy_ratio < 0.6:  # Moderate energy conservation (expanded from 0.5)
+            # Reduce growth rate by 30% when energy is moderately low
+            growth_factor = 0.7  # 30% reduction
             growth_amount = self.parameters['growth_rate'] * growth_factor
             adjusted_cost = growth_cost * growth_factor
         else:
-            # Normal growth
+            # Normal growth (energy is sufficient)
             growth_factor = 1.0
             growth_amount = self.parameters['growth_rate']
             adjusted_cost = growth_cost
@@ -191,12 +197,28 @@ class Protocell:
     def can_divide(self):
         """
         Check if the protocell can divide, considering both size and energy level.
+        Implements dynamic division threshold scaling during low-energy states.
         
         Returns:
             bool: Whether division is possible
         """
-        # Size check - radius exceeds division threshold
-        size_check = self.radius >= self.parameters['division_threshold']
+        # Calculate energy ratio for adaptive behaviors
+        energy_ratio = self.energy / self.max_energy
+        
+        # Dynamically adjust division threshold based on energy level
+        # During low energy states, increase division threshold by up to 20%
+        adjusted_threshold = self.parameters['division_threshold']
+        if energy_ratio < 0.3:
+            # Critically low energy - increase threshold by 20%
+            threshold_scale_factor = 1.2
+            adjusted_threshold = self.parameters['division_threshold'] * threshold_scale_factor
+        elif energy_ratio < 0.5:
+            # Moderately low energy - increase threshold by 10%
+            threshold_scale_factor = 1.1
+            adjusted_threshold = self.parameters['division_threshold'] * threshold_scale_factor
+        
+        # Size check with adjusted threshold
+        size_check = self.radius >= adjusted_threshold
         
         # Energy check - ensure there's enough energy to divide and for offspring to survive
         # Estimate division cost - reduced from 10.0 to 8.0 to make division more viable

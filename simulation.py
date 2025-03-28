@@ -37,7 +37,10 @@ class Simulation:
             'data_output_interval': 10,
             'visualization_interval': 50,
             'auto_repopulate': True,
-            'mutation_rate': 0.02
+            'mutation_rate': 0.02,
+            'min_genetic_diversity': 0.4,  # Minimum acceptable genetic diversity
+            'diversity_mutation_boost': 0.05,  # Mutation rate boost when diversity is low
+            'pattern_diversity_threshold': 0.5  # Minimum acceptable pattern diversity
         }
         
         # Update with user configuration if provided
@@ -50,7 +53,7 @@ class Simulation:
                 size=(100, 100),
                 initial_resource=100.0,
                 max_resource=100.0,
-                regeneration_rate=10.0
+                regeneration_rate=32.0  # Updated with new default regeneration rate
             )
         else:
             self.environment = environment
@@ -60,6 +63,15 @@ class Simulation:
             self.protocells = [Protocell() for _ in range(self.config['initial_population'])]
         else:
             self.protocells = protocells
+            
+        # Track additional adaptive parameters
+        self.current_mutation_rate = self.config['mutation_rate']
+        self.diversity_state = {
+            'genetic_diversity': 0.5,  # Initial assumption
+            'pattern_entropy': 0.5,    # Initial assumption
+            'low_diversity_count': 0,  # Counter for consecutive low diversity steps
+            'adaptive_measures_active': False  # Flag for when adaptive measures are in effect
+        }
             
         # Initialize history dictionary
         self.history = defaultdict(list)
@@ -209,6 +221,8 @@ class Simulation:
             self.history['avg_pattern_stability'].append(0)
             self.history['avg_age'].append(0)
             self.history['pattern_types'].append({})
+            self.history['current_mutation_rate'].append(self.current_mutation_rate)
+            self.history['adaptive_measures_active'].append(False)
             return
             
         # Basic metrics
@@ -217,11 +231,15 @@ class Simulation:
         self.history['resource_level'].append(self.environment.resource_level)
         
         # Genetic diversity (average Hamming distance between genomes)
-        self.history['genetic_diversity'].append(calculate_genetic_diversity(self.protocells))
+        current_genetic_diversity = calculate_genetic_diversity(self.protocells)
+        self.history['genetic_diversity'].append(current_genetic_diversity)
+        self.diversity_state['genetic_diversity'] = current_genetic_diversity
         
         # Pattern entropy (diversity of pattern types)
         pattern_types = [p.pattern_type for p in self.protocells]
-        self.history['pattern_entropy'].append(calculate_pattern_entropy(pattern_types))
+        current_pattern_entropy = calculate_pattern_entropy(pattern_types)
+        self.history['pattern_entropy'].append(current_pattern_entropy)
+        self.diversity_state['pattern_entropy'] = current_pattern_entropy
         
         # Pattern stability
         self.history['avg_pattern_stability'].append(np.mean([p.pattern_stability for p in self.protocells]))
@@ -234,6 +252,37 @@ class Simulation:
         for p in self.protocells:
             pattern_type_counts[p.pattern_type] = pattern_type_counts.get(p.pattern_type, 0) + 1
         self.history['pattern_types'].append(pattern_type_counts)
+        
+        # Genetic Diversity Monitoring and Adaptation
+        # Check if genetic diversity is below minimum acceptable level
+        if current_genetic_diversity < self.config['min_genetic_diversity']:
+            self.diversity_state['low_diversity_count'] += 1
+            
+            # If diversity has been low for multiple steps, activate adaptive measures
+            if self.diversity_state['low_diversity_count'] >= 3:
+                self.diversity_state['adaptive_measures_active'] = True
+                # Boost mutation rate to increase diversity
+                self.current_mutation_rate = self.config['mutation_rate'] + self.config['diversity_mutation_boost']
+                print(f"Low genetic diversity ({current_genetic_diversity:.3f}). Boosting mutation rate to {self.current_mutation_rate:.3f}")
+            
+        else:
+            # Reset counter if diversity is acceptable
+            self.diversity_state['low_diversity_count'] = 0
+            
+            # If previously boosted and now recovered, gradually return to normal mutation rate
+            if self.diversity_state['adaptive_measures_active']:
+                self.current_mutation_rate = max(
+                    self.config['mutation_rate'],
+                    self.current_mutation_rate - 0.01  # Gradual reduction
+                )
+                if self.current_mutation_rate <= self.config['mutation_rate'] + 0.005:  # Small tolerance
+                    self.diversity_state['adaptive_measures_active'] = False
+                    self.current_mutation_rate = self.config['mutation_rate']
+                    print("Genetic diversity restored. Returning to normal mutation rate.")
+        
+        # Record the current mutation rate
+        self.history['current_mutation_rate'].append(self.current_mutation_rate)
+        self.history['adaptive_measures_active'].append(self.diversity_state['adaptive_measures_active'])
         
     def _repopulate(self):
         """Add new protocells if population is below minimum threshold."""
@@ -257,15 +306,15 @@ class Simulation:
                 # Select parent
                 parent = np.random.choice(self.protocells, p=probs)
                 
-                # Create child with mutation
-                mutated_genome = parent._mutate_genome(mutation_rate=self.config['mutation_rate'])
+                # Create child with mutation using adaptive mutation rate
+                mutated_genome = parent._mutate_genome(mutation_rate=self.current_mutation_rate)
                 
-                # Add new protocell
-                self.protocells.append(Protocell(genome=mutated_genome, energy=25.0))
+                # Add new protocell with energy boost for sustainability
+                self.protocells.append(Protocell(genome=mutated_genome, energy=30.0))
         else:
-            # If no protocells exist, create completely new ones
+            # If no protocells exist, create completely new ones with higher initial energy
             for _ in range(num_new):
-                self.protocells.append(Protocell(energy=25.0))
+                self.protocells.append(Protocell(energy=30.0))
                 
     def _log_data(self):
         """Log current simulation data to database and CSV."""
