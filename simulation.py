@@ -128,6 +128,34 @@ class Simulation:
         # Update metrics
         self._update_metrics()
         
+        # Save detailed protocell data at each step (for comprehensive data export)
+        if self.protocells and self.step_count % self.config.get('protocell_data_interval', 10) == 0:
+            # Create data directory if it doesn't exist
+            os.makedirs('data', exist_ok=True)
+            
+            # Create or append to the all steps protocell data file
+            all_steps_file = 'data/all_steps_protocells.csv'
+            
+            # Check if file exists to determine if we need to write headers
+            file_exists = os.path.isfile(all_steps_file)
+            
+            # Prepare data for all protocells at this step
+            step_protocell_states = []
+            for p in self.protocells:
+                state = p.get_state_dict()
+                state['step'] = self.step_count
+                step_protocell_states.append(state)
+            
+            # Convert to DataFrame
+            if step_protocell_states:
+                step_df = pd.DataFrame(step_protocell_states)
+                
+                # Save with mode='a' to append data if file exists
+                step_df.to_csv(all_steps_file, 
+                             mode='a' if file_exists else 'w',
+                             header=not file_exists,
+                             index=False)
+        
         # Return current metrics
         return {k: v[-1] if v else None for k, v in self.history.items()}
 
@@ -259,6 +287,20 @@ class Simulation:
             'avg_age': self.history['avg_age']
         })
         
+        # Save pattern type counts at each step
+        if 'pattern_types' in self.history and self.history['pattern_types']:
+            for i, pattern_counts in enumerate(self.history['pattern_types']):
+                if i < len(history_df):
+                    # Add each pattern type as a column
+                    for pattern, count in pattern_counts.items():
+                        column_name = f"pattern_{pattern}_count"
+                        if column_name not in history_df.columns:
+                            # Initialize the column with zeros
+                            history_df[column_name] = 0
+                        # Set the value for this step
+                        history_df.at[i, column_name] = count
+        
+        # Save the enhanced history to CSV
         history_df.to_csv(f'data/simulation_history.csv', index=False)
         
         # Save to database if simulation_id is set
@@ -292,6 +334,29 @@ class Simulation:
         
         # Save to CSV (for backward compatibility)
         protocell_df.to_csv(f'data/final_protocells.csv', index=False)
+        
+        # Also save a more detailed protocell data file with step information
+        # This includes data for all protocells at the current step
+        step_protocell_states = []
+        for p in self.protocells:
+            state = p.get_state_dict()
+            state['step'] = self.step_count
+            step_protocell_states.append(state)
+        
+        # Create or append to the all steps protocell data file
+        all_steps_file = 'data/all_steps_protocells.csv'
+        
+        # Check if file exists to determine if we need to write headers
+        file_exists = os.path.isfile(all_steps_file)
+        
+        # Convert to DataFrame
+        step_df = pd.DataFrame(step_protocell_states)
+        
+        # Save with mode='a' to append data if file exists
+        step_df.to_csv(all_steps_file, 
+                     mode='a' if file_exists else 'w',
+                     header=not file_exists,
+                     index=False)
         
         # Save to database if simulation_id is set
         if hasattr(self, 'simulation_id'):

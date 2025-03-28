@@ -459,10 +459,22 @@ else:
                     with open('data/final_protocells.csv', 'rb') as f:
                         protocell_data = f.read()
                     st.download_button(
-                        label="Download Protocell Data",
+                        label="Download Final Protocell Data",
                         data=protocell_data,
-                        file_name="protocell_data.csv",
+                        file_name="final_protocells.csv",
                         mime="text/csv"
+                    )
+                
+                # Add option to download detailed per-step protocell data
+                if os.path.exists('data/all_steps_protocells.csv'):
+                    with open('data/all_steps_protocells.csv', 'rb') as f:
+                        all_steps_data = f.read()
+                    st.download_button(
+                        label="Download All Steps Protocell Data",
+                        data=all_steps_data,
+                        file_name="all_steps_protocells.csv",
+                        mime="text/csv",
+                        help="Contains detailed information about energy, age, pattern stability, and pattern types at each recorded step"
                     )
             
             with col2:

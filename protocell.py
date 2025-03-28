@@ -293,6 +293,16 @@ class Protocell:
         Returns:
             dict: State of the protocell
         """
+        # Calculate energy efficiency metrics
+        energy_efficiency = self.pattern_stability * 0.8  # Energy efficiency is linked to pattern stability
+        maintanence_cost = 0.3 * (1.0 - energy_efficiency)  # Lower efficiency means higher maintenance cost
+        
+        # Calculate division potential (how close to division)
+        size_check = self.radius >= self.parameters['division_threshold']
+        division_cost = 8.0 / self.pattern_stability
+        energy_check = self.energy > (division_cost + 12.0)
+        division_potential = 1.0 if (size_check and energy_check) else (self.radius / self.parameters['division_threshold'])
+        
         return {
             'genome': self.genome,
             'position_x': self.position[0],
@@ -307,5 +317,9 @@ class Protocell:
             'da': self.parameters['da'],
             'db': self.parameters['db'],
             'growth_rate': self.parameters['growth_rate'],
-            'division_threshold': self.parameters['division_threshold']
+            'division_threshold': self.parameters['division_threshold'],
+            'energy_efficiency': energy_efficiency,
+            'maintenance_cost': maintanence_cost,
+            'division_potential': division_potential,
+            'max_energy': self.max_energy
         }
