@@ -106,6 +106,7 @@ class Protocell:
     def update_energy(self, environment):
         """
         Update energy based on environment and internal parameters.
+        Implements adaptive behaviors based on energy levels.
         
         Args:
             environment: Environment object to get energy from
@@ -117,10 +118,16 @@ class Protocell:
         # Less stable patterns require more maintenance
         maintenance_cost = 1.0 / (self.pattern_stability + 0.1)
         
+        # Implement energy-adaptive behaviors
+        # If energy is low, reduce maintenance cost
+        if self.energy < 20.0:
+            # Energy conservation mode
+            maintenance_cost *= 0.7
+        
         # Apply maintenance cost
         self.energy -= maintenance_cost
         
-        # Get energy gain from environment
+        # Get energy gain from environment - environment now depletes resources
         energy_gain = environment.get_energy_gain(self)
         
         # Update energy
@@ -136,6 +143,7 @@ class Protocell:
     def grow(self):
         """
         Grow the protocell, consuming energy in the process.
+        Implements adaptive growth based on energy levels.
         
         Returns:
             bool: Whether growth occurred
@@ -144,12 +152,31 @@ class Protocell:
         # Less stable patterns require more energy to grow
         growth_cost = self.parameters['growth_rate'] / self.pattern_stability * 10
         
+        # Implement energy-adaptive behaviors for growth
+        # If energy is low, growth is reduced or halted
+        energy_ratio = self.energy / self.max_energy
+        
+        # Adaptive growth strategy
+        if energy_ratio < 0.2:
+            # Too low energy, halt growth
+            return False
+        elif energy_ratio < 0.5:
+            # Low energy, grow slower
+            growth_factor = 0.5
+            growth_amount = self.parameters['growth_rate'] * growth_factor
+            adjusted_cost = growth_cost * growth_factor
+        else:
+            # Normal growth
+            growth_factor = 1.0
+            growth_amount = self.parameters['growth_rate']
+            adjusted_cost = growth_cost
+        
         # Check if there's enough energy to grow
-        if self.energy >= growth_cost:
+        if self.energy >= adjusted_cost:
             # Grow the protocell
-            self.radius += self.parameters['growth_rate']
+            self.radius += growth_amount
             # Consume energy
-            self.energy -= growth_cost
+            self.energy -= adjusted_cost
             # Update growth stage
             self.growth_stage += 1
             return True
@@ -158,25 +185,35 @@ class Protocell:
         
     def can_divide(self):
         """
-        Check if the protocell can divide.
+        Check if the protocell can divide, considering both size and energy level.
         
         Returns:
             bool: Whether division is possible
         """
-        # Division is possible if radius exceeds division threshold
-        return self.radius >= self.parameters['division_threshold']
+        # Size check - radius exceeds division threshold
+        size_check = self.radius >= self.parameters['division_threshold']
+        
+        # Energy check - ensure there's enough energy to divide and for offspring to survive
+        # Estimate division cost
+        division_cost = 10.0 / self.pattern_stability
+        energy_check = self.energy > (division_cost + 15.0)  # Need division cost + minimum viable energy
+        
+        # Both conditions must be met
+        return size_check and energy_check
         
     def divide(self):
         """
         Divide the protocell, creating a new daughter cell with a potentially mutated genome.
+        Implements adaptive division with energy considerations.
         
         Returns:
             Protocell: Newly created daughter cell
         """
-        # Calculate division cost
+        # Calculate division cost based on pattern stability
+        # More stable patterns have lower division costs
         division_cost = 10.0 / self.pattern_stability
         
-        # Reduce parent energy
+        # Reduce parent energy by division cost
         self.energy = max(0, self.energy - division_cost)
         
         # Reset parent size
@@ -185,11 +222,22 @@ class Protocell:
         self.growth_stage = 0
         
         # Create mutated genome for daughter
-        daughter_genome = self._mutate_genome()
+        # Adjust mutation rate based on environment stress (represented by energy level)
+        # Higher stress (low energy) increases mutation rate for faster adaptation
+        energy_ratio = self.energy / self.max_energy
+        adaptive_mutation_rate = 0.02 * (1.0 + max(0, (0.7 - energy_ratio)) * 2)
+        daughter_genome = self._mutate_genome(mutation_rate=adaptive_mutation_rate)
         
-        # Create daughter cell with half the parent's energy
-        daughter_energy = self.energy / 2
-        self.energy = self.energy / 2
+        # Distribute energy between parent and daughter
+        # In stressful conditions (low energy), give more to daughter for better survival chance
+        if energy_ratio < 0.3:
+            # Survival strategy - favor offspring
+            daughter_energy = self.energy * 0.6
+            self.energy = self.energy * 0.4
+        else:
+            # Normal energy distribution
+            daughter_energy = self.energy / 2
+            self.energy = self.energy / 2
         
         # Create new position slightly offset from parent
         offset = np.random.uniform(-3, 3, 2)

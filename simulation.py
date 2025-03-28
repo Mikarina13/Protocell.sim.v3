@@ -240,14 +240,14 @@ class Simulation:
                 self.protocells.append(Protocell(energy=25.0))
                 
     def _log_data(self):
-        """Log current simulation data to CSV."""
+        """Log current simulation data to database and CSV."""
         # Create data directory if it doesn't exist
         os.makedirs('data', exist_ok=True)
         
         # Format timestamp
         timestamp = time.strftime("%Y%m%d-%H%M%S")
         
-        # Save current history to CSV
+        # Save current history to CSV (for backward compatibility)
         history_df = pd.DataFrame({
             'step': list(range(self.step_count + 1)),
             'population_size': self.history['population_size'],
@@ -261,8 +261,22 @@ class Simulation:
         
         history_df.to_csv(f'data/simulation_history.csv', index=False)
         
+        # Save to database if simulation_id is set
+        if hasattr(self, 'simulation_id'):
+            try:
+                from database import update_simulation_progress, save_simulation_history
+                
+                # Update simulation progress
+                update_simulation_progress(self.simulation_id, self.step_count)
+                
+                # Save current step's history
+                current_metrics = {k: v[-1] if v else None for k, v in self.history.items()}
+                save_simulation_history(self.simulation_id, self.step_count, current_metrics)
+            except Exception as e:
+                print(f"Error saving to database: {e}")
+        
     def save_final_state(self):
-        """Save final state of all protocells to CSV."""
+        """Save final state of all protocells to database and CSV."""
         if not self.protocells:
             print("No protocells to save")
             return
@@ -276,8 +290,97 @@ class Simulation:
         # Convert to DataFrame
         protocell_df = pd.DataFrame(protocell_states)
         
-        # Save to CSV
+        # Save to CSV (for backward compatibility)
         protocell_df.to_csv(f'data/final_protocells.csv', index=False)
+        
+        # Save to database if simulation_id is set
+        if hasattr(self, 'simulation_id'):
+            try:
+                from database import update_simulation_progress, save_protocells
+                
+                # Mark simulation as completed
+                update_simulation_progress(self.simulation_id, self.step_count, is_completed=True)
+                
+                # Save final protocells
+                save_protocells(self.simulation_id, self.step_count, self.protocells)
+            except Exception as e:
+                print(f"Error saving final state to database: {e}")
+                
+    def save_to_database(self, name=None):
+        """Save simulation to database and return simulation_id."""
+        try:
+            from database import save_simulation_run, save_simulation_history, save_protocells
+            
+            # Save simulation run
+            simulation_id = save_simulation_run(self, name)
+            if simulation_id:
+                self.simulation_id = simulation_id
+                
+                # Save current history
+                for i, step in enumerate(range(self.step_count + 1)):
+                    metrics = {k: v[i] if i < len(v) else None for k, v in self.history.items()}
+                    save_simulation_history(simulation_id, step, metrics)
+                
+                # Save current protocells
+                save_protocells(simulation_id, self.step_count, self.protocells)
+                
+                return simulation_id
+        except Exception as e:
+            print(f"Error saving to database: {e}")
+        
+        return None
+        
+    @classmethod
+    def load_from_database(cls, simulation_id):
+        """Load simulation from database."""
+        try:
+            from database import get_simulation_run, get_simulation_history, get_protocells
+            from environment import Environment
+            from protocell import Protocell
+            
+            # Get simulation run
+            simulation_data = get_simulation_run(simulation_id)
+            if not simulation_data:
+                return None
+                
+            # Get history
+            history = get_simulation_history(simulation_id)
+            
+            # Get protocells
+            protocell_data = get_protocells(simulation_id)
+            
+            # Create environment
+            env_config = simulation_data['config'].get('environment', {})
+            environment = Environment(
+                initial_resource=env_config.get('initial_resource', 100.0),
+                max_resource=env_config.get('max_resource', 100.0),
+                regeneration_rate=env_config.get('regeneration_rate', 10.0)
+            )
+            
+            # Create protocells
+            protocells = []
+            for p_data in protocell_data:
+                p = Protocell(
+                    genome=p_data['genome'],
+                    position=(p_data['position_x'], p_data['position_y']),
+                    energy=p_data['energy']
+                )
+                p.age = p_data['age']
+                p.radius = p_data['radius']
+                p.pattern_stability = p_data['pattern_stability']
+                protocells.append(p)
+            
+            # Create simulation
+            simulation = cls(environment, protocells, simulation_data['config'])
+            simulation.simulation_id = simulation_id
+            simulation.history = history
+            simulation.step_count = simulation_data['steps_completed']
+            
+            return simulation
+        except Exception as e:
+            print(f"Error loading from database: {e}")
+            
+        return None
         
     def get_history(self):
         """Get simulation history dictionary."""

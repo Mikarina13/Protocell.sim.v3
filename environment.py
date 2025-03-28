@@ -13,7 +13,7 @@ class Environment:
     """
     
     def __init__(self, size=(100, 100), initial_resource=100.0, max_resource=100.0, 
-                 regeneration_rate=10.0):
+                 regeneration_rate=15.0):
         """
         Initialize the environment with resource parameters.
         
@@ -63,7 +63,7 @@ class Environment:
     def get_energy_gain(self, protocell):
         """
         Calculate energy gain for a protocell based on its pattern stability
-        and current resource level.
+        and current resource level. Also depletes resources accordingly.
         
         Args:
             protocell: Protocell object with pattern_stability attribute
@@ -81,7 +81,10 @@ class Environment:
         # Calculate potential energy gain based on resource level and efficiency
         potential_gain = min(10.0, self.resource_level * 0.1) * efficiency
         
-        # Return potential gain (resource depletion happens at the simulation level)
+        # Deplete resources based on the energy gained
+        # This creates a more realistic resource competition model
+        self.deplete_resources(potential_gain)
+        
         return potential_gain
         
     def get_resource_level(self):

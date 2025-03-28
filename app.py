@@ -15,6 +15,10 @@ from visualization import (
     fig_to_base64
 )
 from utils import load_simulation_from_csv
+import database
+
+# Initialize database
+database.init_db()
 
 # Set page configuration
 st.set_page_config(
@@ -111,7 +115,10 @@ if st.session_state.simulation is None:
     st.sidebar.subheader("Environment Parameters")
     initial_resource = st.sidebar.slider("Initial Resource Level", 50, 200, 100)
     max_resource = st.sidebar.slider("Max Resource Level", 50, 200, 100)
-    regeneration_rate = st.sidebar.slider("Resource Regeneration Rate", 1.0, 20.0, 10.0)
+    regeneration_rate = st.sidebar.slider("Resource Regeneration Rate", 1.0, 25.0, 15.0)
+    
+    # Resource competition info
+    st.sidebar.info("Resources are now depleted based on protocell energy consumption, creating a more realistic ecosystem. Higher regeneration rate (15.0) helps balance depletion.")
     
     # Population parameters
     st.sidebar.subheader("Population Parameters")
@@ -147,15 +154,52 @@ if st.session_state.simulation is None:
         if st.button("Create New", key="create_new"):
             st.session_state.simulation = create_new_simulation(config)
             st.session_state.step_count = 0
+            
+            # Save initial state to database
+            simulation_name = st.text_input("Simulation Name:", 
+                                          value=f"Simulation {time.strftime('%Y-%m-%d %H:%M:%S')}",
+                                          key="simulation_name")
+            if st.button("Save to Database", key="save_db"):
+                simulation_id = st.session_state.simulation.save_to_database(simulation_name)
+                if simulation_id:
+                    st.session_state["simulation_id"] = simulation_id
+                    st.success(f"Saved simulation to database with ID: {simulation_id}")
+                else:
+                    st.warning("Failed to save simulation to database")
     
     with col2:
-        if st.button("Load Existing", key="load_existing"):
+        load_option = st.radio("Load from:", ["CSV", "Database"], horizontal=True)
+        
+        if load_option == "CSV" and st.button("Load from CSV", key="load_csv"):
             loaded_simulation = load_existing_simulation()
             if loaded_simulation:
                 st.session_state.simulation = loaded_simulation
                 st.session_state.step_count = loaded_simulation.step_count
             else:
                 st.error("Failed to load existing simulation. Files not found or corrupted.")
+        
+        elif load_option == "Database":
+            # Get list of saved simulations
+            simulation_runs = database.get_simulation_runs()
+            if simulation_runs:
+                # Create a selection list with simulation names and IDs
+                simulation_options = {f"{run['name']} (ID: {run['id']})": run['id'] for run in simulation_runs}
+                selected_simulation = st.selectbox("Select a saved simulation:", 
+                                                 options=list(simulation_options.keys()),
+                                                 key="simulation_selector")
+                
+                if st.button("Load Selected", key="load_db"):
+                    simulation_id = simulation_options[selected_simulation]
+                    loaded_simulation = Simulation.load_from_database(simulation_id)
+                    
+                    if loaded_simulation:
+                        st.session_state.simulation = loaded_simulation
+                        st.session_state.step_count = loaded_simulation.step_count
+                        st.success(f"Loaded simulation with ID: {simulation_id}")
+                    else:
+                        st.error("Failed to load simulation from database")
+            else:
+                st.info("No saved simulations found in database")
 
 # If simulation exists, show control buttons
 if st.session_state.simulation is not None:
@@ -218,10 +262,11 @@ if st.session_state.simulation is None:
     patterns, exploring concepts related to the origins of life.
     
     ### Key Features:
-    - **Dynamic Resource Management**: Resources regenerate and deplete based on protocell consumption
-    - **Adaptive Behaviors**: Protocells adjust growth and division based on energy levels
-    - **Pattern-Based Efficiency**: Different reaction-diffusion patterns have varying energy efficiencies
-    - **Evolutionary Dynamics**: Genomes mutate and pass to offspring, allowing for adaptation
+    - **Dynamic Resource Competition**: Resources regenerate and deplete based on protocell consumption, creating realistic ecological dynamics
+    - **Adaptive Behaviors**: Protocells adjust growth, division, and maintenance based on energy levels and environmental stress
+    - **Pattern-Based Efficiency**: Different reaction-diffusion patterns have varying energy efficiencies, with stable patterns requiring less energy
+    - **Evolutionary Dynamics**: Genomes mutate and pass to offspring, with adaptive mutation rates based on environmental stress
+    - **Database Integration**: Save and compare multiple simulation runs to analyze evolutionary outcomes
     
     ### Getting Started:
     1. Configure simulation parameters in the sidebar
@@ -259,7 +304,7 @@ else:
     # Run a simulation step if it's set to running
     if st.session_state.running:
         run_simulation_step()
-        st.experimental_rerun()
+        st.rerun()
     
     # Show simulation visualizations
     col1, col2 = st.columns([2, 1])
@@ -354,10 +399,170 @@ else:
         # Show data
         st.dataframe(df[display_columns])
         
-        # Download buttons
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("Save Simulation Data"):
+        # Data management tabs
+        data_tabs = st.tabs(["Local Storage", "Database Management", "Analysis"])
+        
+        with data_tabs[0]:  # Local Storage
+            if st.button("Save to CSV Files"):
                 st.session_state.simulation._log_data()
                 st.session_state.simulation.save_final_state()
-                st.success("Simulation data saved to data directory")
+                st.success("Simulation data saved to CSV files in the data directory")
+        
+        with data_tabs[1]:  # Database Management
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                simulation_name = st.text_input("Simulation Name:",
+                                             value=f"Simulation {time.strftime('%Y-%m-%d %H:%M:%S')}",
+                                             key="db_save_name")
+                if st.button("Save to Database"):
+                    simulation_id = st.session_state.simulation.save_to_database(simulation_name)
+                    if simulation_id:
+                        st.session_state["simulation_id"] = simulation_id
+                        st.success(f"Saved simulation to database with ID: {simulation_id}")
+                    else:
+                        st.warning("Failed to save simulation to database")
+            
+            with col2:
+                st.subheader("Saved Simulations")
+                simulation_runs = database.get_simulation_runs()
+                
+                if simulation_runs:
+                    # Create a DataFrame of saved simulations
+                    sim_df = pd.DataFrame([{
+                        'ID': run['id'],
+                        'Name': run['name'],
+                        'Date': run['created_at'].strftime('%Y-%m-%d %H:%M'),
+                        'Steps': run['steps_completed'],
+                        'Status': 'Completed' if run['is_completed'] else 'In Progress'
+                    } for run in simulation_runs])
+                    
+                    st.dataframe(sim_df, width=400)
+                    
+                    # Delete option
+                    selected_sim = st.selectbox("Select simulation:", 
+                                             options=[f"{run['name']} (ID: {run['id']})" for run in simulation_runs],
+                                             key="delete_selector")
+                    
+                    # Extract ID from selection
+                    sim_id = int(selected_sim.split("ID: ")[1].split(")")[0])
+                    
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        if st.button("Delete Selected"):
+                            # Confirm deletion
+                            if st.checkbox("Confirm deletion", key="confirm_delete"):
+                                try:
+                                    database.delete_simulation(sim_id)
+                                    st.success(f"Deleted simulation with ID: {sim_id}")
+                                    st.rerun()  # Refresh page to show updated list
+                                except Exception as e:
+                                    st.error(f"Error deleting simulation: {e}")
+                    
+                    with col2:
+                        if st.button("Load Selected"):
+                            loaded_simulation = Simulation.load_from_database(sim_id)
+                            
+                            if loaded_simulation:
+                                st.session_state.simulation = loaded_simulation
+                                st.session_state.step_count = loaded_simulation.step_count
+                                st.success(f"Loaded simulation with ID: {sim_id}")
+                                st.rerun()  # Refresh page to show loaded simulation
+                            else:
+                                st.error("Failed to load simulation from database")
+                else:
+                    st.info("No saved simulations found in database")
+        
+        with data_tabs[2]:  # Analysis
+            st.subheader("Comparative Analysis")
+            
+            # Get list of simulations for comparison
+            simulation_runs = database.get_simulation_runs()
+            if simulation_runs:
+                # Allow user to select multiple simulations for comparison
+                simulation_options = {f"{run['name']} (ID: {run['id']})": run['id'] for run in simulation_runs}
+                selected_sims = st.multiselect("Select simulations to compare:", 
+                                              options=list(simulation_options.keys()),
+                                              key="compare_selector")
+                
+                if selected_sims and st.button("Compare Selected"):
+                    try:
+                        # Extract IDs
+                        sim_ids = [simulation_options[sim] for sim in selected_sims]
+                        
+                        # Get history data for each simulation
+                        histories = {}
+                        for sim_id in sim_ids:
+                            sim_data = database.get_simulation_run(sim_id)
+                            history = database.get_simulation_history(sim_id)
+                            
+                            if history:
+                                # Add to comparison dict with simulation name as key
+                                histories[f"{sim_data['name']} (ID: {sim_id})"] = history
+                        
+                        if histories:
+                            # Create comparison plot
+                            fig, axs = plt.subplots(2, 2, figsize=(12, 8))
+                            
+                            # Plot population size for each simulation
+                            for name, history in histories.items():
+                                steps = list(range(len(history['population_size'])))
+                                axs[0, 0].plot(steps, history['population_size'], label=name)
+                            axs[0, 0].set_title("Population Size")
+                            axs[0, 0].set_xlabel("Step")
+                            axs[0, 0].set_ylabel("Population")
+                            axs[0, 0].legend()
+                            
+                            # Plot avg energy
+                            for name, history in histories.items():
+                                steps = list(range(len(history['avg_energy'])))
+                                axs[0, 1].plot(steps, history['avg_energy'], label=name)
+                            axs[0, 1].set_title("Average Energy")
+                            axs[0, 1].set_xlabel("Step")
+                            axs[0, 1].set_ylabel("Energy")
+                            axs[0, 1].legend()
+                            
+                            # Plot resource level
+                            for name, history in histories.items():
+                                steps = list(range(len(history['resource_level'])))
+                                axs[1, 0].plot(steps, history['resource_level'], label=name)
+                            axs[1, 0].set_title("Resource Level")
+                            axs[1, 0].set_xlabel("Step")
+                            axs[1, 0].set_ylabel("Resource")
+                            axs[1, 0].legend()
+                            
+                            # Plot genetic diversity
+                            for name, history in histories.items():
+                                steps = list(range(len(history['genetic_diversity'])))
+                                axs[1, 1].plot(steps, history['genetic_diversity'], label=name)
+                            axs[1, 1].set_title("Genetic Diversity")
+                            axs[1, 1].set_xlabel("Step")
+                            axs[1, 1].set_ylabel("Diversity")
+                            axs[1, 1].legend()
+                            
+                            plt.tight_layout()
+                            st.pyplot(fig)
+                            
+                            # Add detailed stats
+                            st.subheader("Comparison Statistics")
+                            
+                            # Create comparison table
+                            stats = []
+                            for name, history in histories.items():
+                                stats.append({
+                                    'Simulation': name,
+                                    'Final Population': history['population_size'][-1] if history['population_size'] else 0,
+                                    'Final Avg Energy': history['avg_energy'][-1] if history['avg_energy'] else 0,
+                                    'Final Resource Level': history['resource_level'][-1] if history['resource_level'] else 0,
+                                    'Final Genetic Diversity': history['genetic_diversity'][-1] if history['genetic_diversity'] else 0,
+                                    'Steps Completed': len(history['population_size']) - 1 if history['population_size'] else 0
+                                })
+                            
+                            stats_df = pd.DataFrame(stats)
+                            st.dataframe(stats_df)
+                            
+                    except Exception as e:
+                        st.error(f"Error comparing simulations: {e}")
+                        
+            else:
+                st.info("No simulations available for comparison. Run and save at least two simulations first.")
