@@ -46,6 +46,9 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+# Make sure the data directory exists
+os.makedirs('data', exist_ok=True)
+
 # Initialize session state
 if 'simulation' not in st.session_state:
     st.session_state.simulation = None
@@ -431,10 +434,52 @@ else:
         data_tabs = st.tabs(["Local Storage", "Database Management", "Analysis"])
         
         with data_tabs[0]:  # Local Storage
-            if st.button("Save to CSV Files"):
-                st.session_state.simulation._log_data()
-                st.session_state.simulation.save_final_state()
-                st.success("Simulation data saved to CSV files in the data directory")
+            st.subheader("Save and Download Simulation Data")
+            
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                if st.button("Save to CSV Files"):
+                    st.session_state.simulation._log_data()
+                    st.session_state.simulation.save_final_state()
+                    st.success("Simulation data saved to CSV files in the data directory")
+            
+                # Add download buttons for simulation data
+                if os.path.exists('data/simulation_history.csv'):
+                    with open('data/simulation_history.csv', 'rb') as f:
+                        history_data = f.read()
+                    st.download_button(
+                        label="Download History Data",
+                        data=history_data,
+                        file_name="simulation_history.csv",
+                        mime="text/csv"
+                    )
+                
+                if os.path.exists('data/final_protocells.csv'):
+                    with open('data/final_protocells.csv', 'rb') as f:
+                        protocell_data = f.read()
+                    st.download_button(
+                        label="Download Protocell Data",
+                        data=protocell_data,
+                        file_name="protocell_data.csv",
+                        mime="text/csv"
+                    )
+            
+            with col2:
+                # Add sample data download section
+                st.subheader("Sample Data Files")
+                st.write("Download sample data files for reference or analysis:")
+                
+                # Sample protocell data from attached assets
+                if os.path.exists('attached_assets/2025-03-28T13-40_export.csv'):
+                    with open('attached_assets/2025-03-28T13-40_export.csv', 'rb') as f:
+                        sample_data = f.read()
+                    st.download_button(
+                        label="Download Sample Protocell Data",
+                        data=sample_data,
+                        file_name="sample_protocell_data.csv",
+                        mime="text/csv"
+                    )
         
         with data_tabs[1]:  # Database Management
             col1, col2 = st.columns(2)
