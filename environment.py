@@ -13,7 +13,7 @@ class Environment:
     """
     
     def __init__(self, size=(100, 100), initial_resource=100.0, max_resource=100.0, 
-                 regeneration_rate=35.84):  # Increased by 12% from 32.0 (precisely as requested)
+                 regeneration_rate=45.0):  # Increased to 45.0 for more aggressive resource regeneration
         """
         Initialize the environment with resource parameters.
         
@@ -74,16 +74,23 @@ class Environment:
         if self.resource_level <= 0:
             return 0
             
-        # Calculate efficiency based on pattern stability
-        # Higher stability leads to higher efficiency 
-        # Enhanced efficiency formula with squared stability for better energy gains for stable patterns
-        efficiency = protocell.pattern_stability * 1.5
+        # Base efficiency set to 0.40 as recommended for aggressive settings
+        base_efficiency = 0.40
         
-        # Energy efficiency reward: provide a bonus for higher pattern stability (≥0.22)
-        if protocell.pattern_stability >= 0.22:
-            # Add an 8% bonus for high pattern stability as precisely requested
-            stability_bonus = 1.08  # Exact 8% bonus as specified
-            efficiency *= stability_bonus
+        # Calculate efficiency with pattern-specific bonuses
+        # Pattern-specific advantages based on pattern type
+        if protocell.pattern_type == 'spots':
+            # +10% bonus for spots pattern
+            pattern_bonus = 1.10
+        elif protocell.pattern_type == 'maze':
+            # No energy bonus for maze pattern (maze gets maintenance cost reduction instead)
+            pattern_bonus = 1.0
+        else:
+            # Default pattern bonus
+            pattern_bonus = 1.0
+            
+        # Calculate final efficiency including pattern stability and pattern type bonus
+        efficiency = base_efficiency * pattern_bonus * (1 + protocell.pattern_stability)
         
         # Calculate potential energy gain based on resource level and efficiency
         # Increased base rate from 0.1 to 0.15 to enhance energy acquisition

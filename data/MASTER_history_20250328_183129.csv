@@ -1,0 +1,2 @@
+step,population_size,avg_energy,resource_level,genetic_diversity,pattern_entropy,avg_pattern_stability,avg_age,pattern_unknown_count,pattern_spots_count,simulation_id
+0,30,50.0,100,0.4970785440613028,0.3533593350214213,0.2223026646556058,0.0,28,2,sim_20250328_183115_33915

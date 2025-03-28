@@ -1,0 +1,2 @@
+step,population_size,avg_energy,resource_level,genetic_diversity,pattern_entropy,avg_pattern_stability,avg_age,pattern_unknown_count,pattern_spots_count
+0,30,50.0,100,0.49707854406130286,0.35335933502142136,0.22230266465560586,0.0,28,2

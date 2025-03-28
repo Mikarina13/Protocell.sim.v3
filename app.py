@@ -137,20 +137,22 @@ if st.session_state.simulation is None:
     st.sidebar.subheader("Environment Parameters")
     initial_resource = st.sidebar.slider("Initial Resource Level", 50, 200, 100)
     max_resource = st.sidebar.slider("Max Resource Level", 50, 200, 100)
-    regeneration_rate = st.sidebar.slider("Resource Regeneration Rate", 1.0, 30.0, 25.0)
+    regeneration_rate = st.sidebar.slider("Resource Regeneration Rate", 1.0, 50.0, 45.0)
     
     # Resource competition info
-    st.sidebar.info("Resources are now depleted based on protocell energy consumption, creating a more realistic ecosystem. Higher regeneration rate (25.0) helps balance depletion and prevent system collapse.")
+    st.sidebar.info("Resources are now depleted based on protocell energy consumption, creating a more realistic ecosystem. The aggressive regeneration rate (45.0) helps balance depletion and prevents system collapse while supporting higher genetic diversity.")
     
     # Population parameters
     st.sidebar.subheader("Population Parameters")
     initial_population = st.sidebar.slider("Initial Population", 10, 100, 30)
+    st.sidebar.info("Initial population of 30 is recommended for optimal genetic diversity while maintaining resource sustainability.")
     min_population = st.sidebar.slider("Minimum Population", 5, 50, 10)
     max_population = st.sidebar.slider("Maximum Population", 20, 200, 50)
     
     # Evolution parameters
     st.sidebar.subheader("Evolution Parameters")
-    mutation_rate = st.sidebar.slider("Mutation Rate", 0.001, 0.1, 0.01, format="%.3f")
+    mutation_rate = st.sidebar.slider("Mutation Rate", 0.001, 0.1, 0.05, format="%.3f")
+    st.sidebar.info("Increased default mutation rate to 5% to enhance genetic diversity and allow for more rapid adaptation.")
     auto_repopulate = st.sidebar.checkbox("Auto-Repopulate", True)
     
     # Simulation parameters
@@ -301,9 +303,9 @@ if st.session_state.simulation is None:
     - **Database Integration**: Save and compare multiple simulation runs to analyze evolutionary outcomes
     
     ### Getting Started:
-    1. Configure simulation parameters in the sidebar
+    1. Configure simulation parameters in the sidebar (recommended settings: Resource Regeneration Rate=45, Initial Population=30, Mutation Rate=0.05)
     2. Click "Create New" to start a fresh simulation or "Load Existing" to continue a previous run
-    3. Use the controls to run, pause, step through, or reset the simulation
+    3. Use the controls to run, pause, step through, or reset the simulation (run to 500-1000 steps for best results)
     4. Explore the visualizations and data to understand the evolutionary dynamics
     
     ### Pattern Explorer:
