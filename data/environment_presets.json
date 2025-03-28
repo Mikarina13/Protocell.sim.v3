@@ -1,0 +1,92 @@
+[
+  {
+    "id": "preset_1743190588_3167",
+    "name": "Balanced Environment",
+    "description": "A balanced environment with moderate resource regeneration and population controls.",
+    "parameters": {
+      "initial_resource": 100,
+      "max_resource": 120,
+      "regeneration_rate": 45.0,
+      "initial_population": 30,
+      "min_population": 10,
+      "max_population": 50,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1000
+    },
+    "created_at": "2025-03-28 19:36:28",
+    "is_ai_generated": false
+  },
+  {
+    "id": "preset_1743190588_3095",
+    "name": "Resource Scarce",
+    "description": "An environment with limited resources, testing protocell adaptability.",
+    "parameters": {
+      "initial_resource": 60,
+      "max_resource": 80,
+      "regeneration_rate": 25.0,
+      "initial_population": 20,
+      "min_population": 5,
+      "max_population": 40,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "max_steps": 1000
+    },
+    "created_at": "2025-03-28 19:36:28",
+    "is_ai_generated": false
+  },
+  {
+    "id": "preset_1743190588_9021",
+    "name": "Abundance",
+    "description": "A resource-rich environment promoting rapid growth and diversification.",
+    "parameters": {
+      "initial_resource": 150,
+      "max_resource": 180,
+      "regeneration_rate": 55.0,
+      "initial_population": 40,
+      "min_population": 15,
+      "max_population": 70,
+      "mutation_rate": 0.04,
+      "auto_repopulate": true,
+      "max_steps": 1000
+    },
+    "created_at": "2025-03-28 19:36:28",
+    "is_ai_generated": false
+  },
+  {
+    "id": "preset_1743190588_7764",
+    "name": "High Mutation",
+    "description": "An environment with high mutation rates, promoting genetic experimentation.",
+    "parameters": {
+      "initial_resource": 100,
+      "max_resource": 120,
+      "regeneration_rate": 45.0,
+      "initial_population": 30,
+      "min_population": 10,
+      "max_population": 50,
+      "mutation_rate": 0.08,
+      "auto_repopulate": true,
+      "max_steps": 1000
+    },
+    "created_at": "2025-03-28 19:36:28",
+    "is_ai_generated": false
+  },
+  {
+    "id": "preset_1743190588_8621",
+    "name": "Stable Population",
+    "description": "An environment optimized for maintaining a stable population with minimal fluctuations.",
+    "parameters": {
+      "initial_resource": 110,
+      "max_resource": 130,
+      "regeneration_rate": 45.0,
+      "initial_population": 30,
+      "min_population": 20,
+      "max_population": 40,
+      "mutation_rate": 0.03,
+      "auto_repopulate": true,
+      "max_steps": 1000
+    },
+    "created_at": "2025-03-28 19:36:28",
+    "is_ai_generated": false
+  }
+]
