@@ -116,13 +116,17 @@ class Protocell:
         """
         # Calculate maintenance cost based on pattern stability
         # Less stable patterns require more maintenance
-        maintenance_cost = 1.0 / (self.pattern_stability + 0.1)
+        # Reduced base maintenance cost from 1.0 to 0.75 to help prevent collapse
+        maintenance_cost = 0.75 / (self.pattern_stability + 0.2)
         
         # Implement energy-adaptive behaviors
-        # If energy is low, reduce maintenance cost
+        # If energy is low, reduce maintenance cost further
         if self.energy < 20.0:
-            # Energy conservation mode
-            maintenance_cost *= 0.7
+            # Energy conservation mode - enhanced reduction from 0.7 to 0.6
+            maintenance_cost *= 0.6
+        elif self.energy < 40.0:
+            # Moderate energy conservation
+            maintenance_cost *= 0.8
         
         # Apply maintenance cost
         self.energy -= maintenance_cost
@@ -150,7 +154,8 @@ class Protocell:
         """
         # Calculate growth cost based on pattern stability
         # Less stable patterns require more energy to grow
-        growth_cost = self.parameters['growth_rate'] / self.pattern_stability * 10
+        # Reduced multiplier from 10 to 8 to make growth more sustainable
+        growth_cost = self.parameters['growth_rate'] / self.pattern_stability * 8
         
         # Implement energy-adaptive behaviors for growth
         # If energy is low, growth is reduced or halted
@@ -194,9 +199,10 @@ class Protocell:
         size_check = self.radius >= self.parameters['division_threshold']
         
         # Energy check - ensure there's enough energy to divide and for offspring to survive
-        # Estimate division cost
-        division_cost = 10.0 / self.pattern_stability
-        energy_check = self.energy > (division_cost + 15.0)  # Need division cost + minimum viable energy
+        # Estimate division cost - reduced from 10.0 to 8.0 to make division more viable
+        division_cost = 8.0 / self.pattern_stability
+        # Reduced minimum viable energy from 15.0 to 12.0
+        energy_check = self.energy > (division_cost + 12.0)  # Need division cost + minimum viable energy
         
         # Both conditions must be met
         return size_check and energy_check
@@ -211,7 +217,8 @@ class Protocell:
         """
         # Calculate division cost based on pattern stability
         # More stable patterns have lower division costs
-        division_cost = 10.0 / self.pattern_stability
+        # Reduced from 10.0 to 8.0 to make division more sustainable
+        division_cost = 8.0 / self.pattern_stability
         
         # Reduce parent energy by division cost
         self.energy = max(0, self.energy - division_cost)
@@ -229,15 +236,19 @@ class Protocell:
         daughter_genome = self._mutate_genome(mutation_rate=adaptive_mutation_rate)
         
         # Distribute energy between parent and daughter
-        # In stressful conditions (low energy), give more to daughter for better survival chance
-        if energy_ratio < 0.3:
-            # Survival strategy - favor offspring
+        # Enhanced energy distribution strategies for better survival rates
+        if energy_ratio < 0.25:
+            # Critical energy - strongly favor offspring for species survival
+            daughter_energy = self.energy * 0.65
+            self.energy = self.energy * 0.35
+        elif energy_ratio < 0.5:
+            # Low energy - moderately favor offspring 
             daughter_energy = self.energy * 0.6
             self.energy = self.energy * 0.4
         else:
-            # Normal energy distribution
-            daughter_energy = self.energy / 2
-            self.energy = self.energy / 2
+            # Normal energy - slightly favor offspring for better initial growth
+            daughter_energy = self.energy * 0.55
+            self.energy = self.energy * 0.45
         
         # Create new position slightly offset from parent
         offset = np.random.uniform(-3, 3, 2)

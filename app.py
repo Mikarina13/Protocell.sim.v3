@@ -133,10 +133,10 @@ if st.session_state.simulation is None:
     st.sidebar.subheader("Environment Parameters")
     initial_resource = st.sidebar.slider("Initial Resource Level", 50, 200, 100)
     max_resource = st.sidebar.slider("Max Resource Level", 50, 200, 100)
-    regeneration_rate = st.sidebar.slider("Resource Regeneration Rate", 1.0, 25.0, 15.0)
+    regeneration_rate = st.sidebar.slider("Resource Regeneration Rate", 1.0, 30.0, 25.0)
     
     # Resource competition info
-    st.sidebar.info("Resources are now depleted based on protocell energy consumption, creating a more realistic ecosystem. Higher regeneration rate (15.0) helps balance depletion.")
+    st.sidebar.info("Resources are now depleted based on protocell energy consumption, creating a more realistic ecosystem. Higher regeneration rate (25.0) helps balance depletion and prevent system collapse.")
     
     # Population parameters
     st.sidebar.subheader("Population Parameters")
