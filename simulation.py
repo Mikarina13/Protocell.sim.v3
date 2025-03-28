@@ -37,7 +37,9 @@ class Simulation:
             'data_output_interval': 10,
             'visualization_interval': 50,
             'auto_repopulate': True,
-            'mutation_rate': 0.02,
+            'mutation_rate': 0.05,  # Increased to 5% as recommended
+            'division_threshold': 30.0,  # Lower division threshold as recommended
+            'pattern_bonuses': True,  # Enable pattern-specific bonuses
             'min_genetic_diversity': 0.4,  # Minimum acceptable genetic diversity
             'diversity_mutation_boost': 0.05,  # Mutation rate boost when diversity is low
             'pattern_diversity_threshold': 0.5  # Minimum acceptable pattern diversity

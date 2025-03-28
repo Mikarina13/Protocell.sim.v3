@@ -15,7 +15,7 @@ class Protocell:
         parameters (dict): Decoded parameters from genome
     """
     
-    def __init__(self, genome=None, position=(0, 0), energy=50.0, max_energy=100.0):
+    def __init__(self, genome=None, position=(0, 0), energy=50.0, max_energy=100.0, division_threshold=None):
         """
         Initialize a protocell with genome and position.
         
@@ -24,6 +24,7 @@ class Protocell:
             position (tuple, optional): Position in 2D space
             energy (float, optional): Initial energy level
             max_energy (float, optional): Maximum energy capacity
+            division_threshold (float, optional): Energy required for division
         """
         # Generate random genome if none provided
         if genome is None:
@@ -37,7 +38,9 @@ class Protocell:
         self.age = 0
         self.growth_stage = 0
         self.radius = 1.0
-        self.division_threshold = 2.0
+        
+        # Use the provided division threshold or default to a lower value (30) as recommended
+        self.division_threshold = division_threshold if division_threshold is not None else 30.0
         
         # Decode genome to parameters
         self.parameters = self._decode_genome()
@@ -91,11 +94,18 @@ class Protocell:
             # Stripes are most stable in this simulation
             stability = 0.8 + 0.2 * (1 - abs(self.parameters['f'] - 0.075) / 0.075)
         elif self.pattern_type == "spots":
-            # Spots are moderately stable
-            stability = 0.6 + 0.2 * (1 - abs(self.parameters['k'] - 0.065) / 0.065)
-        elif self.pattern_type == "mazes":
-            # Mazes are less stable
-            stability = 0.4 + 0.2 * (1 - abs(self.parameters['f'] - 0.15) / 0.15)
+            # Spots are moderately stable - enhanced stability as recommended (+10%)
+            base_stability = 0.6 + 0.2 * (1 - abs(self.parameters['k'] - 0.065) / 0.065)
+            # Apply 10% bonus to spots pattern
+            stability = base_stability * 1.10
+        elif self.pattern_type == "maze" or self.pattern_type == "mazes":
+            # Mazes get an 8% energy efficiency bonus if they're above a certain stability threshold
+            base_stability = 0.4 + 0.2 * (1 - abs(self.parameters['f'] - 0.15) / 0.15)
+            # Provide a boost to maze patterns with stability ≥ 0.22
+            if base_stability >= 0.22:
+                stability = base_stability * 1.08  # 8% bonus
+            else:
+                stability = base_stability
         else:
             # Unknown patterns are least stable
             stability = 0.2
@@ -119,10 +129,17 @@ class Protocell:
         # Aggressively reduced base maintenance cost to 0.10 as recommended
         base_maintenance_cost = 0.10
         
-        # Apply pattern-specific maintenance cost reduction for maze patterns (10% reduction)
-        if self.pattern_type == 'maze':
-            # Maze patterns get maintenance cost reduction (10% less)
-            base_maintenance_cost *= 0.90
+        # Apply pattern-specific maintenance cost reductions
+        # Different patterns have different metabolic efficiencies
+        if self.pattern_type == 'maze' or self.pattern_type == 'mazes':
+            # Maze patterns get significant maintenance cost reduction (15% less)
+            base_maintenance_cost *= 0.85
+        elif self.pattern_type == 'stripes' and self.pattern_stability >= 0.6:
+            # Stable stripes are metabolically efficient (12% reduction)
+            base_maintenance_cost *= 0.88
+        elif self.pattern_type == 'spots':
+            # Spots get a modest reduction (8% less)
+            base_maintenance_cost *= 0.92
             
         # Scale maintenance cost based on pattern stability
         maintenance_cost = base_maintenance_cost / (self.pattern_stability + 0.2)

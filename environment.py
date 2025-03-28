@@ -13,7 +13,7 @@ class Environment:
     """
     
     def __init__(self, size=(100, 100), initial_resource=100.0, max_resource=100.0, 
-                 regeneration_rate=45.0):  # Increased to 45.0 for more aggressive resource regeneration
+                 regeneration_rate=50.0):  # Further increased to 50.0 for even more aggressive resource regeneration
         """
         Initialize the environment with resource parameters.
         
@@ -78,13 +78,21 @@ class Environment:
         base_efficiency = 0.40
         
         # Calculate efficiency with pattern-specific bonuses
-        # Pattern-specific advantages based on pattern type
+        # Enhanced pattern-specific advantages based on pattern type
         if protocell.pattern_type == 'spots':
-            # +10% bonus for spots pattern
-            pattern_bonus = 1.10
-        elif protocell.pattern_type == 'maze':
-            # No energy bonus for maze pattern (maze gets maintenance cost reduction instead)
-            pattern_bonus = 1.0
+            # +15% bonus for spots pattern to further enhance rare pattern advantages
+            pattern_bonus = 1.15
+        elif protocell.pattern_type == 'maze' or protocell.pattern_type == 'mazes':
+            # +5% energy bonus for maze patterns in addition to maintenance cost reduction
+            pattern_bonus = 1.05
+        elif protocell.pattern_type == 'stripes':
+            # Add advantage for stripe patterns with good stability (0.6-0.8)
+            if 0.6 <= protocell.pattern_stability <= 0.8:
+                # +8% bonus for stable stripe patterns
+                pattern_bonus = 1.08
+            else:
+                # +3% bonus for less stable stripe patterns
+                pattern_bonus = 1.03
         else:
             # Default pattern bonus
             pattern_bonus = 1.0
@@ -93,12 +101,12 @@ class Environment:
         efficiency = base_efficiency * pattern_bonus * (1 + protocell.pattern_stability)
         
         # Calculate potential energy gain based on resource level and efficiency
-        # Increased base rate from 0.1 to 0.15 to enhance energy acquisition
-        potential_gain = min(12.0, self.resource_level * 0.15) * efficiency
+        # Further increased base rate from 0.15 to 0.20 for even more enhanced energy acquisition
+        potential_gain = min(15.0, self.resource_level * 0.20) * efficiency
         
-        # Deplete resources based on the energy gained but at a reduced rate (80%)
-        # This creates a more sustainable resource competition model
-        self.deplete_resources(potential_gain * 0.8)
+        # Deplete resources based on the energy gained but at a reduced rate (75%)
+        # This creates a more sustainable resource competition model while allowing more energy gain
+        self.deplete_resources(potential_gain * 0.75)
         
         return potential_gain
         

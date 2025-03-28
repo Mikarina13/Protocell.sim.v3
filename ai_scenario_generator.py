@@ -110,6 +110,51 @@ SCENARIO_TEMPLATES = {
             "auto_repopulate": False,                # Fixed - no automatic repopulation for true survival test
         }
     },
+    "optimized_growth": {
+        "description": "Optimized settings for sustained growth and pattern diversity",
+        "parameters": {
+            "initial_resource": (100, 130),          # (min, max) - Starting with more resources
+            "max_resource": (130, 160),              # (min, max) - Higher resource ceiling
+            "regeneration_rate": (40, 50),           # (min, max) - Boosted from 15.0 to 30.0+ range
+            "initial_population": (25, 35),          # (min, max) - Moderate starting population
+            "min_population": (10, 15),              # (min, max) - Prevent complete extinction
+            "max_population": (60, 80),              # (min, max) - Allow for larger populations
+            "mutation_rate": (0.045, 0.065),         # (min, max) - Enhanced mutation rate for diversity
+            "auto_repopulate": True,                 # Fixed - Automatically repopulate if needed
+            "division_threshold": (30, 35),          # (min, max) - Lower division threshold (reduced from 50)
+            "pattern_bonuses": True,                 # Fixed - Enable pattern-specific advantages
+        }
+    },
+    "adaptive_survival": {
+        "description": "Specialized adaptation settings with pattern diversity focus",
+        "parameters": {
+            "initial_resource": (85, 120),           # (min, max) - Moderate initial resources
+            "max_resource": (120, 150),              # (min, max) - Moderate resource ceiling
+            "regeneration_rate": (45, 55),           # (min, max) - Very aggressive regeneration rate
+            "initial_population": (30, 40),          # (min, max) - Larger starting population
+            "min_population": (12, 18),              # (min, max) - Higher minimum to maintain diversity
+            "max_population": (70, 90),              # (min, max) - Allow very large populations
+            "mutation_rate": (0.05, 0.08),           # (min, max) - Higher mutation rate to maintain diversity
+            "auto_repopulate": True,                 # Fixed - Automatically repopulate if needed
+            "division_threshold": (30, 32),          # (min, max) - Lowest division threshold
+            "pattern_bonuses": True,                 # Fixed - Enable pattern-specific advantages
+        }
+    },
+    "pattern_diversity_max": {
+        "description": "Maximum pattern diversity with balanced advantages",
+        "parameters": {
+            "initial_resource": (100, 140),          # (min, max) - Abundant initial resources
+            "max_resource": (140, 180),              # (min, max) - High resource ceiling
+            "regeneration_rate": (50, 60),           # (min, max) - Extremely aggressive regeneration
+            "initial_population": (40, 50),          # (min, max) - Very large starting population 
+            "min_population": (15, 20),              # (min, max) - High minimum population
+            "max_population": (80, 100),             # (min, max) - Very large maximum population
+            "mutation_rate": (0.07, 0.09),           # (min, max) - Extremely high mutation rate
+            "auto_repopulate": True,                 # Fixed - Automatically repopulate if needed
+            "division_threshold": (28, 30),          # (min, max) - Absolute minimum division threshold
+            "pattern_bonuses": True,                 # Fixed - Enable pattern-specific advantages
+        }
+    },
 }
 
 class Scenario:
