@@ -201,17 +201,23 @@ def save_simulation_history(simulation_id, step, metrics):
         # Convert pattern_types to JSON string
         pattern_types_json = json.dumps(metrics.get('pattern_types', {}))
         
+        # Convert NumPy types to Python native types
+        def to_native_type(value):
+            if isinstance(value, (np.integer, np.floating)):
+                return float(value)
+            return value
+            
         # Create history record
         history = SimulationHistory(
             simulation_id=simulation_id,
             step=step,
-            population_size=metrics.get('population_size', 0),
-            avg_energy=metrics.get('avg_energy', 0.0),
-            resource_level=metrics.get('resource_level', 0.0),
-            genetic_diversity=metrics.get('genetic_diversity', 0.0),
-            pattern_entropy=metrics.get('pattern_entropy', 0.0),
-            avg_pattern_stability=metrics.get('avg_pattern_stability', 0.0),
-            avg_age=metrics.get('avg_age', 0.0),
+            population_size=int(metrics.get('population_size', 0)),
+            avg_energy=to_native_type(metrics.get('avg_energy', 0.0)),
+            resource_level=to_native_type(metrics.get('resource_level', 0.0)),
+            genetic_diversity=to_native_type(metrics.get('genetic_diversity', 0.0)),
+            pattern_entropy=to_native_type(metrics.get('pattern_entropy', 0.0)),
+            avg_pattern_stability=to_native_type(metrics.get('avg_pattern_stability', 0.0)),
+            avg_age=to_native_type(metrics.get('avg_age', 0.0)),
             pattern_types=pattern_types_json
         )
         
@@ -230,6 +236,12 @@ def save_protocells(simulation_id, step, protocells):
     db = SessionLocal()
     
     try:
+        # Convert NumPy types to Python native types
+        def to_native_type(value):
+            if isinstance(value, (np.integer, np.floating)):
+                return float(value)
+            return value
+            
         # Create protocell records
         protocell_records = []
         for p in protocells:
@@ -237,19 +249,19 @@ def save_protocells(simulation_id, step, protocells):
                 simulation_id=simulation_id,
                 step=step,
                 genome=p.genome,
-                position_x=p.position[0],
-                position_y=p.position[1],
-                energy=p.energy,
-                age=p.age,
-                radius=p.radius,
+                position_x=float(p.position[0]),
+                position_y=float(p.position[1]),
+                energy=float(p.energy),
+                age=int(p.age),
+                radius=float(p.radius),
                 pattern_type=p.pattern_type,
-                pattern_stability=p.pattern_stability,
-                f=p.parameters['f'],
-                k=p.parameters['k'],
-                da=p.parameters['da'],
-                db=p.parameters['db'],
-                growth_rate=p.parameters['growth_rate'],
-                division_threshold=p.parameters['division_threshold']
+                pattern_stability=float(p.pattern_stability),
+                f=float(p.parameters['f']),
+                k=float(p.parameters['k']),
+                da=float(p.parameters['da']),
+                db=float(p.parameters['db']),
+                growth_rate=float(p.parameters['growth_rate']),
+                division_threshold=float(p.parameters['division_threshold'])
             )
             protocell_records.append(protocell_record)
         

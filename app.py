@@ -460,7 +460,7 @@ else:
                     sim_df = pd.DataFrame([{
                         'ID': run['id'],
                         'Name': run['name'],
-                        'Date': run['created_at'].strftime('%Y-%m-%d %H:%M'),
+                        'Date': run['created_at'] if isinstance(run['created_at'], str) else run['created_at'].strftime('%Y-%m-%d %H:%M'),
                         'Steps': run['steps_completed'],
                         'Status': 'Completed' if run['is_completed'] else 'In Progress'
                     } for run in simulation_runs])
