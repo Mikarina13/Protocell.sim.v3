@@ -142,11 +142,11 @@ if st.session_state.simulation is None:
     st.sidebar.subheader("Population Parameters")
     initial_population = st.sidebar.slider("Initial Population", 10, 100, 30)
     min_population = st.sidebar.slider("Minimum Population", 5, 50, 10)
-    max_population = st.sidebar.slider("Maximum Population", 20, 200, 100)
+    max_population = st.sidebar.slider("Maximum Population", 20, 200, 50)
     
     # Evolution parameters
     st.sidebar.subheader("Evolution Parameters")
-    mutation_rate = st.sidebar.slider("Mutation Rate", 0.001, 0.1, 0.02, format="%.3f")
+    mutation_rate = st.sidebar.slider("Mutation Rate", 0.001, 0.1, 0.01, format="%.3f")
     auto_repopulate = st.sidebar.checkbox("Auto-Repopulate", True)
     
     # Simulation parameters
