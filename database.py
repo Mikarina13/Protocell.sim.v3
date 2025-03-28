@@ -13,8 +13,16 @@ DATABASE_URL = os.environ.get('DATABASE_URL')
 if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-# Create SQLAlchemy engine and session
-engine = create_engine(DATABASE_URL)
+# Create SQLAlchemy engine with connection pool settings
+engine = create_engine(
+    DATABASE_URL, 
+    pool_pre_ping=True,  # Test connections before using them
+    pool_recycle=3600,   # Recycle connections after 1 hour
+    connect_args={
+        'sslmode': 'require',  # Use SSL for connection
+        'connect_timeout': 10  # Timeout after 10 seconds
+    }
+)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
@@ -368,4 +376,9 @@ def delete_simulation(simulation_id):
         db.close()
 
 # Create tables when this module is imported
-init_db()
+try:
+    init_db()
+    print("Database tables created successfully")
+except Exception as e:
+    print(f"Warning: Database initialization failed: {e}")
+    print("The application will function without database features")

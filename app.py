@@ -15,10 +15,28 @@ from visualization import (
     fig_to_base64
 )
 from utils import load_simulation_from_csv
-import database
+# Import database with error handling
+try:
+    import database
+    DATABASE_AVAILABLE = True
+except Exception as e:
+    print(f"Database module couldn't be loaded: {e}")
+    DATABASE_AVAILABLE = False
 
-# Initialize database
-database.init_db()
+# Helper function to check database availability
+def check_database_available():
+    """Check if database is available and configured correctly."""
+    if not DATABASE_AVAILABLE:
+        st.warning("Database features are not available in this session. Data will only be saved locally.")
+        return False
+    
+    try:
+        # Test database connection with a simple query
+        runs = database.get_simulation_runs()
+        return True
+    except Exception as e:
+        st.warning(f"Database connection failed: {e}. Data will only be saved locally.")
+        return False
 
 # Set page configuration
 st.set_page_config(
@@ -179,8 +197,18 @@ if st.session_state.simulation is None:
                 st.error("Failed to load existing simulation. Files not found or corrupted.")
         
         elif load_option == "Database":
-            # Get list of saved simulations
-            simulation_runs = database.get_simulation_runs()
+            # Check database availability first
+            if not check_database_available():
+                st.warning("Cannot access database. Please use CSV option instead.")
+                simulation_runs = []
+            else:
+                # Get list of saved simulations
+                try:
+                    simulation_runs = database.get_simulation_runs()
+                except Exception as e:
+                    st.error(f"Error retrieving simulations: {e}")
+                    simulation_runs = []
+                    
             if simulation_runs:
                 # Create a selection list with simulation names and IDs
                 simulation_options = {f"{run['name']} (ID: {run['id']})": run['id'] for run in simulation_runs}
