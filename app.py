@@ -4,6 +4,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import os
 import time
+import glob
 from environment import Environment
 from protocell import Protocell
 from simulation import Simulation
@@ -442,37 +443,59 @@ else:
                 if st.button("Save to CSV Files"):
                     st.session_state.simulation._log_data()
                     st.session_state.simulation.save_final_state()
-                    st.success("Simulation data saved to CSV files in the data directory")
+                    
+                    # Generate timestamp for display
+                    timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+                    
+                    st.success(f"Simulation data saved to CSV files with timestamp {timestamp}")
+                    st.info("Files are saved with unique identifiers to prevent overwriting previous exports")
             
                 # Add download buttons for simulation data
-                if os.path.exists('data/simulation_history.csv'):
-                    with open('data/simulation_history.csv', 'rb') as f:
+                # Find most recent history file using glob
+                history_files = glob.glob('data/simulation_history_*.csv')
+                if history_files:
+                    # Sort by modification time, newest first
+                    latest_history = max(history_files, key=os.path.getmtime)
+                    with open(latest_history, 'rb') as f:
                         history_data = f.read()
+                    # Extract the unique ID for the filename
+                    unique_id = os.path.basename(latest_history).replace('simulation_history_', '').replace('.csv', '')
                     st.download_button(
-                        label="Download History Data",
+                        label="Download Latest History Data",
                         data=history_data,
-                        file_name="simulation_history.csv",
+                        file_name=f"simulation_history_{unique_id}.csv",
                         mime="text/csv"
                     )
                 
-                if os.path.exists('data/final_protocells.csv'):
-                    with open('data/final_protocells.csv', 'rb') as f:
+                # Find most recent protocell file using glob
+                protocell_files = glob.glob('data/final_protocells_*.csv')
+                if protocell_files:
+                    # Sort by modification time, newest first
+                    latest_protocell = max(protocell_files, key=os.path.getmtime)
+                    with open(latest_protocell, 'rb') as f:
                         protocell_data = f.read()
+                    # Extract the unique ID for the filename
+                    unique_id = os.path.basename(latest_protocell).replace('final_protocells_', '').replace('.csv', '')
                     st.download_button(
-                        label="Download Final Protocell Data",
+                        label="Download Latest Protocell Data",
                         data=protocell_data,
-                        file_name="final_protocells.csv",
+                        file_name=f"final_protocells_{unique_id}.csv",
                         mime="text/csv"
                     )
                 
-                # Add option to download detailed per-step protocell data
-                if os.path.exists('data/all_steps_protocells.csv'):
-                    with open('data/all_steps_protocells.csv', 'rb') as f:
+                # Find most recent all steps file using glob
+                all_steps_files = glob.glob('data/all_steps_protocells_*.csv')
+                if all_steps_files:
+                    # Sort by modification time, newest first
+                    latest_all_steps = max(all_steps_files, key=os.path.getmtime)
+                    with open(latest_all_steps, 'rb') as f:
                         all_steps_data = f.read()
+                    # Extract the unique ID for the filename
+                    unique_id = os.path.basename(latest_all_steps).replace('all_steps_protocells_', '').replace('.csv', '')
                     st.download_button(
-                        label="Download All Steps Protocell Data",
+                        label="Download Latest All Steps Data",
                         data=all_steps_data,
-                        file_name="all_steps_protocells.csv",
+                        file_name=f"all_steps_protocells_{unique_id}.csv",
                         mime="text/csv",
                         help="Contains detailed information about energy, age, pattern stability, and pattern types at each recorded step"
                     )

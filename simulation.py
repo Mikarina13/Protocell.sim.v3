@@ -351,8 +351,11 @@ class Simulation:
                         # Set the value for this step
                         history_df.at[i, column_name] = count
         
-        # Save the enhanced history to CSV
-        history_df.to_csv(f'data/simulation_history.csv', index=False)
+        # Generate unique timestamp identifier for file name
+        unique_id = f"{time.strftime('%Y%m%d_%H%M%S')}_{np.random.randint(10000, 99999)}"
+        
+        # Save the enhanced history to CSV with unique identifier
+        history_df.to_csv(f'data/simulation_history_{unique_id}.csv', index=False)
         
         # Save to database if simulation_id is set
         if hasattr(self, 'simulation_id'):
@@ -383,8 +386,11 @@ class Simulation:
         # Convert to DataFrame
         protocell_df = pd.DataFrame(protocell_states)
         
-        # Save to CSV (for backward compatibility)
-        protocell_df.to_csv(f'data/final_protocells.csv', index=False)
+        # Generate unique timestamp identifier for file name
+        unique_id = f"{time.strftime('%Y%m%d_%H%M%S')}_{np.random.randint(10000, 99999)}"
+        
+        # Save to CSV with unique identifier
+        protocell_df.to_csv(f'data/final_protocells_{unique_id}.csv', index=False)
         
         # Also save a more detailed protocell data file with step information
         # This includes data for all protocells at the current step
@@ -394,8 +400,12 @@ class Simulation:
             state['step'] = self.step_count
             step_protocell_states.append(state)
         
-        # Create or append to the all steps protocell data file
-        all_steps_file = 'data/all_steps_protocells.csv'
+        # Create a unique all steps protocell data file with timestamp and random number
+        if not hasattr(self, 'unique_run_id'):
+            self.unique_run_id = f"{time.strftime('%Y%m%d_%H%M%S')}_{np.random.randint(10000, 99999)}"
+            
+        # Use the unique identifier for this run
+        all_steps_file = f'data/all_steps_protocells_{self.unique_run_id}.csv'
         
         # Check if file exists to determine if we need to write headers
         file_exists = os.path.isfile(all_steps_file)
