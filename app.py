@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import os
 import time
 import glob
+import zipfile
 from environment import Environment
 from protocell import Protocell
 from simulation import Simulation
@@ -16,6 +17,8 @@ from visualization import (
     fig_to_base64
 )
 from utils import load_simulation_from_csv
+from ai_scenario_generator import ScenarioGenerator, Scenario, save_scenarios_to_file, load_scenarios_from_file
+from environment_presets import EnvironmentPreset, PresetManager, create_preset_from_scenario
 # Import database with error handling
 try:
     import database
@@ -129,53 +132,68 @@ def reset_simulation():
 # Sidebar with simulation controls
 st.sidebar.title("Simulation Controls")
 
+# Initialize AI scenario generator and preset manager if not in session state
+if 'scenario_generator' not in st.session_state:
+    st.session_state.scenario_generator = ScenarioGenerator()
+
+if 'preset_manager' not in st.session_state:
+    st.session_state.preset_manager = PresetManager()
+
+if 'generated_scenarios' not in st.session_state:
+    st.session_state.generated_scenarios = []
+
+if 'current_preset' not in st.session_state:
+    st.session_state.current_preset = None
+
 # Create or load simulation
 if st.session_state.simulation is None:
-    st.sidebar.header("Create New Simulation")
+    # Create tabs for different ways to start a simulation
+    setup_tabs = st.sidebar.tabs(["Manual Setup", "Use Presets", "AI Generator"])
     
-    # Environment parameters
-    st.sidebar.subheader("Environment Parameters")
-    initial_resource = st.sidebar.slider("Initial Resource Level", 50, 200, 100)
-    max_resource = st.sidebar.slider("Max Resource Level", 50, 200, 100)
-    regeneration_rate = st.sidebar.slider("Resource Regeneration Rate", 1.0, 50.0, 45.0)
-    
-    # Resource competition info
-    st.sidebar.info("Resources are now depleted based on protocell energy consumption, creating a more realistic ecosystem. The aggressive regeneration rate (45.0) helps balance depletion and prevents system collapse while supporting higher genetic diversity.")
-    
-    # Population parameters
-    st.sidebar.subheader("Population Parameters")
-    initial_population = st.sidebar.slider("Initial Population", 10, 100, 30)
-    st.sidebar.info("Initial population of 30 is recommended for optimal genetic diversity while maintaining resource sustainability.")
-    min_population = st.sidebar.slider("Minimum Population", 5, 50, 10)
-    max_population = st.sidebar.slider("Maximum Population", 20, 200, 50)
-    
-    # Evolution parameters
-    st.sidebar.subheader("Evolution Parameters")
-    mutation_rate = st.sidebar.slider("Mutation Rate", 0.001, 0.1, 0.05, format="%.3f")
-    st.sidebar.info("Increased default mutation rate to 5% to enhance genetic diversity and allow for more rapid adaptation.")
-    auto_repopulate = st.sidebar.checkbox("Auto-Repopulate", True)
-    
-    # Simulation parameters
-    st.sidebar.subheader("Simulation Parameters")
-    max_steps = st.sidebar.slider("Maximum Steps", 100, 2000, 1000)
-    
-    # Create config dictionary
-    config = {
-        'initial_resource': initial_resource,
-        'max_resource': max_resource,
-        'regeneration_rate': regeneration_rate,
-        'initial_population': initial_population,
-        'min_population': min_population,
-        'max_population': max_population,
-        'mutation_rate': mutation_rate,
-        'auto_repopulate': auto_repopulate,
-        'max_steps': max_steps
-    }
-    
-    # Create/load buttons
-    col1, col2 = st.sidebar.columns(2)
-    with col1:
-        if st.button("Create New", key="create_new"):
+    with setup_tabs[0]:  # Manual Setup tab
+        st.header("Create New Simulation")
+        
+        # Environment parameters
+        st.subheader("Environment Parameters")
+        initial_resource = st.slider("Initial Resource Level", 50, 200, 100)
+        max_resource = st.slider("Max Resource Level", 50, 200, 100)
+        regeneration_rate = st.slider("Resource Regeneration Rate", 1.0, 50.0, 45.0)
+        
+        # Resource competition info
+        st.info("Resources are now depleted based on protocell energy consumption, creating a realistic ecosystem. The aggressive regeneration rate (45.0) helps balance depletion and prevents system collapse while supporting higher genetic diversity.")
+        
+        # Population parameters
+        st.subheader("Population Parameters")
+        initial_population = st.slider("Initial Population", 10, 100, 30)
+        st.info("Initial population of 30 is recommended for optimal genetic diversity while maintaining resource sustainability.")
+        min_population = st.slider("Minimum Population", 5, 50, 10)
+        max_population = st.slider("Maximum Population", 20, 200, 50)
+        
+        # Evolution parameters
+        st.subheader("Evolution Parameters")
+        mutation_rate = st.slider("Mutation Rate", 0.001, 0.1, 0.05, format="%.3f")
+        st.info("Increased default mutation rate to 5% to enhance genetic diversity and allow for more rapid adaptation.")
+        auto_repopulate = st.checkbox("Auto-Repopulate", True)
+        
+        # Simulation parameters
+        st.subheader("Simulation Parameters")
+        max_steps = st.slider("Maximum Steps", 100, 2000, 1000)
+        
+        # Create config dictionary
+        config = {
+            'initial_resource': initial_resource,
+            'max_resource': max_resource,
+            'regeneration_rate': regeneration_rate,
+            'initial_population': initial_population,
+            'min_population': min_population,
+            'max_population': max_population,
+            'mutation_rate': mutation_rate,
+            'auto_repopulate': auto_repopulate,
+            'max_steps': max_steps
+        }
+        
+        # Create button
+        if st.button("Create New Simulation", key="create_new_manual"):
             st.session_state.simulation = create_new_simulation(config)
             st.session_state.step_count = 0
             
@@ -191,18 +209,167 @@ if st.session_state.simulation is None:
                 else:
                     st.warning("Failed to save simulation to database")
     
-    with col2:
-        load_option = st.radio("Load from:", ["CSV", "Database"], horizontal=True)
+    with setup_tabs[1]:  # Use Presets tab
+        st.header("Environment Presets")
         
-        if load_option == "CSV" and st.button("Load from CSV", key="load_csv"):
-            loaded_simulation = load_existing_simulation()
-            if loaded_simulation:
-                st.session_state.simulation = loaded_simulation
-                st.session_state.step_count = loaded_simulation.step_count
-            else:
-                st.error("Failed to load existing simulation. Files not found or corrupted.")
+        # Get all presets
+        presets = st.session_state.preset_manager.get_all_presets()
         
-        elif load_option == "Database":
+        if presets:
+            # Create a selection list
+            preset_options = {f"{p.name} ({'AI' if p.is_ai_generated else 'Manual'})": p.id for p in presets}
+            selected_preset = st.selectbox("Select a preset:", 
+                                          options=list(preset_options.keys()),
+                                          key="preset_selector")
+            
+            # Get the selected preset
+            preset_id = preset_options[selected_preset]
+            preset = st.session_state.preset_manager.get_preset(preset_id)
+            
+            if preset:
+                st.session_state.current_preset = preset
+                
+                # Show preset details
+                st.subheader("Preset Details")
+                st.write(f"**Description:** {preset.description}")
+                st.write("**Parameters:**")
+                
+                # Display parameters in columns for better layout
+                params = list(preset.parameters.items())
+                mid = len(params) // 2
+                
+                col1, col2 = st.columns(2)
+                with col1:
+                    for key, value in params[:mid]:
+                        st.write(f"- **{key.replace('_', ' ').title()}:** {value}")
+                with col2:
+                    for key, value in params[mid:]:
+                        st.write(f"- **{key.replace('_', ' ').title()}:** {value}")
+                
+                # Create simulation with preset
+                if st.button("Create Simulation from Preset", key="create_from_preset"):
+                    st.session_state.simulation = create_new_simulation(preset.parameters)
+                    st.session_state.step_count = 0
+                    
+                    # Mark simulations created from AI presets
+                    if preset.is_ai_generated:
+                        st.success("Created new simulation from AI-generated preset!")
+                    else:
+                        st.success("Created new simulation from preset!")
+        else:
+            st.info("No presets available. Create some from the Manual Setup tab or generate them with the AI Generator.")
+    
+    with setup_tabs[2]:  # AI Generator tab
+        st.header("AI Scenario Generator")
+        st.write("""
+        The AI Scenario Generator automatically creates parameter sets optimized for specific 
+        evolutionary goals or research questions. Select a template or generate multiple scenarios.
+        """)
+        
+        # Get available templates
+        templates = st.session_state.scenario_generator.get_available_templates()
+        template_options = {t.replace('_', ' ').title(): t for t in templates}
+        
+        # Create two columns for UI layout
+        col1, col2 = st.columns([2, 1])
+        
+        with col1:
+            # Template selection
+            selected_template_name = st.selectbox(
+                "Select scenario template:", 
+                options=list(template_options.keys()),
+                key="template_selector"
+            )
+            template_id = template_options[selected_template_name]
+            
+            # Show template description
+            template_desc = st.session_state.scenario_generator.get_template_description(template_id)
+            st.info(f"**Goal:** {template_desc}")
+            
+            # Generate a single scenario
+            if st.button("Generate Single Scenario", key="generate_single"):
+                with st.spinner("Generating scenario..."):
+                    scenario = st.session_state.scenario_generator.generate_scenario(template_id)
+                    st.session_state.generated_scenarios = [scenario]
+                    st.success(f"Generated new scenario: {scenario.name}")
+            
+            # Multi-scenario generation
+            st.subheader("Generate Multiple Scenarios")
+            num_scenarios = st.slider("Number of scenarios:", 1, 10, 3)
+            
+            if st.button("Generate Multiple Scenarios", key="generate_multiple"):
+                with st.spinner(f"Generating {num_scenarios} scenarios..."):
+                    # Generate diverse scenarios from different templates
+                    scenarios = st.session_state.scenario_generator.generate_multiple_scenarios(count=num_scenarios)
+                    st.session_state.generated_scenarios = scenarios
+                    st.success(f"Generated {len(scenarios)} diverse scenarios")
+        
+        with col2:
+            # Show save options
+            if st.session_state.generated_scenarios:
+                st.subheader("Save Options")
+                save_as_preset = st.checkbox("Save as preset(s)", True)
+                save_to_file = st.checkbox("Save to file", True)
+                
+                if st.button("Save Generated Scenarios", key="save_scenarios"):
+                    # Save as presets
+                    if save_as_preset:
+                        for scenario in st.session_state.generated_scenarios:
+                            preset = create_preset_from_scenario(scenario)
+                            st.session_state.preset_manager.add_preset(preset)
+                    
+                    # Save to file
+                    if save_to_file:
+                        save_scenarios_to_file(st.session_state.generated_scenarios)
+                    
+                    st.success(f"Saved {len(st.session_state.generated_scenarios)} scenarios")
+        
+        # If scenarios have been generated, show them
+        if st.session_state.generated_scenarios:
+            st.subheader("Generated Scenarios")
+            
+            # Create tabs for each scenario
+            scenario_tabs = st.tabs([s.name for s in st.session_state.generated_scenarios])
+            
+            for i, scenario in enumerate(st.session_state.generated_scenarios):
+                with scenario_tabs[i]:
+                    st.write(f"**Description:** {scenario.description}")
+                    st.write("**Parameters:**")
+                    
+                    # Display parameters in columns for better layout
+                    params = list(scenario.parameters.items())
+                    mid = len(params) // 2
+                    
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        for key, value in params[:mid]:
+                            st.write(f"- **{key.replace('_', ' ').title()}:** {value}")
+                    with col2:
+                        for key, value in params[mid:]:
+                            st.write(f"- **{key.replace('_', ' ').title()}:** {value}")
+                    
+                    # Create simulation from this scenario
+                    if st.button("Create Simulation from this Scenario", key=f"create_from_scenario_{i}"):
+                        st.session_state.simulation = create_new_simulation(scenario.parameters)
+                        st.session_state.step_count = 0
+                        st.success(f"Created new simulation from AI-generated scenario: {scenario.name}")
+    
+    # Add a separator
+    st.sidebar.markdown("---")
+    
+    # Load existing simulation options
+    st.sidebar.header("Load Existing Simulation")
+    load_option = st.sidebar.radio("Load from:", ["CSV", "Database"], horizontal=True)
+    
+    if load_option == "CSV" and st.sidebar.button("Load from CSV", key="load_csv"):
+        loaded_simulation = load_existing_simulation()
+        if loaded_simulation:
+            st.session_state.simulation = loaded_simulation
+            st.session_state.step_count = loaded_simulation.step_count
+        else:
+            st.sidebar.error("Failed to load existing simulation. Files not found or corrupted.")
+    
+    elif load_option == "Database":
             # Check database availability first
             if not check_database_available():
                 st.warning("Cannot access database. Please use CSV option instead.")
@@ -300,16 +467,24 @@ if st.session_state.simulation is None:
     - **Adaptive Behaviors**: Protocells adjust growth, division, and maintenance based on energy levels and environmental stress
     - **Pattern-Based Efficiency**: Different reaction-diffusion patterns have varying energy efficiencies, with stable patterns requiring less energy
     - **Evolutionary Dynamics**: Genomes mutate and pass to offspring, with adaptive mutation rates based on environmental stress
+    - **AI-Powered Scenario Generator**: Automatically generate optimized parameter sets for exploring specific evolutionary questions
+    - **Environment Presets**: Save and load parameter configurations for reproducible experiments
     - **Database Integration**: Save and compare multiple simulation runs to analyze evolutionary outcomes
     
     ### Getting Started:
-    1. Configure simulation parameters in the sidebar (recommended settings: Resource Regeneration Rate=45, Initial Population=30, Mutation Rate=0.05)
-    2. Click "Create New" to start a fresh simulation or "Load Existing" to continue a previous run
+    1. Use the tabs in the sidebar to:
+       - **Manual Setup**: Configure parameters yourself (recommended: Resource Regeneration Rate=45, Initial Population=30, Mutation Rate=0.05)
+       - **Use Presets**: Load from saved parameter configurations
+       - **AI Generator**: Let the AI create optimized scenarios based on your research goals
+    2. Create a new simulation from any of these starting points
     3. Use the controls to run, pause, step through, or reset the simulation (run to 500-1000 steps for best results)
     4. Explore the visualizations and data to understand the evolutionary dynamics
     
     ### Pattern Explorer:
     Use the Pattern Explorer in the sidebar to generate and visualize different reaction-diffusion patterns.
+    
+    ### AI Scenario Generator:
+    The AI Scenario Generator creates parameter sets optimized for specific evolutionary outcomes or research questions. It analyzes the complex interactions between parameters to create environments that promote particular evolutionary trajectories.
     """)
     
     # Show pattern explorer results if available
