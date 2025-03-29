@@ -6,6 +6,10 @@ import os
 import time
 import glob
 import zipfile
+import base64
+import uuid
+import io
+from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
 from environment import Environment
 from protocell import Protocell
 from simulation import Simulation
@@ -62,6 +66,15 @@ if 'step_count' not in st.session_state:
     st.session_state.step_count = 0
 if 'last_update_time' not in st.session_state:
     st.session_state.last_update_time = time.time()
+# New session state variables for multi-simulation feature
+if 'generated_scenarios' not in st.session_state:
+    st.session_state.generated_scenarios = []
+if 'last_multi_sim_settings' not in st.session_state:
+    st.session_state.last_multi_sim_settings = {
+        'template_id': 'adaptive_survival',  # Default template
+        'num_scenarios': 10,
+        'last_scenarios': []
+    }
 
 def create_new_simulation(config):
     """Create a new simulation with the given configuration."""
@@ -128,6 +141,46 @@ def reset_simulation():
     st.session_state.simulation = None
     st.session_state.running = False
     st.session_state.step_count = 0
+    
+def get_image_download_link(fig, filename, text):
+    """
+    Generates a link to download a matplotlib figure as a PNG/PDF/SVG.
+    
+    Args:
+        fig: Matplotlib figure object
+        filename: Name of the file to download
+        text: Text to display on the download link
+        
+    Returns:
+        str: HTML download link
+    """
+    # Save figure to a BytesIO buffer
+    buf = io.BytesIO()
+    canvas = FigureCanvas(fig)
+    
+    # Determine file format from filename extension
+    format_type = filename.split('.')[-1].lower()
+    if format_type == 'pdf':
+        fig.savefig(buf, format='pdf', bbox_inches='tight')
+    elif format_type == 'svg':
+        fig.savefig(buf, format='svg', bbox_inches='tight')
+    else:  # Default to PNG
+        fig.savefig(buf, format='png', dpi=300, bbox_inches='tight')
+    
+    # Encode the bytes data to base64
+    data = base64.b64encode(buf.getbuffer()).decode("utf8")
+    
+    # Determine MIME type based on file format
+    if format_type == 'pdf':
+        mime_type = "application/pdf"
+    elif format_type == 'svg':
+        mime_type = "image/svg+xml"
+    else:
+        mime_type = "image/png"
+    
+    # Create an HTML link for download
+    href = f'<a href="data:{mime_type};base64,{data}" download="{filename}">{text}</a>'
+    return href
 
 # Sidebar with simulation controls
 st.sidebar.title("Simulation Controls")
@@ -145,10 +198,18 @@ if 'generated_scenarios' not in st.session_state:
 if 'current_preset' not in st.session_state:
     st.session_state.current_preset = None
 
+# Initialize storage for multi-simulation settings
+if 'last_multi_sim_settings' not in st.session_state:
+    st.session_state.last_multi_sim_settings = {
+        'template_id': 'extreme_optimization', 
+        'num_scenarios': 10,
+        'last_scenarios': []
+    }
+
 # Create or load simulation
 if st.session_state.simulation is None:
     # Create tabs for different ways to start a simulation
-    setup_tabs = st.sidebar.tabs(["Manual Setup", "Use Presets", "AI Generator"])
+    setup_tabs = st.sidebar.tabs(["Manual Setup", "Use Presets", "AI Generator", "Quick Multi-Sim"])
     
     with setup_tabs[0]:  # Manual Setup tab
         st.header("Create New Simulation")
@@ -353,6 +414,137 @@ if st.session_state.simulation is None:
                         st.session_state.simulation = create_new_simulation(scenario.parameters)
                         st.session_state.step_count = 0
                         st.success(f"Created new simulation from AI-generated scenario: {scenario.name}")
+    
+    with setup_tabs[3]:  # Quick Multi-Sim tab
+        st.header("Quick Multi-Simulation")
+        st.write("""
+        ### Run 10 simulations at once! 
+        Generate multiple AI optimized scenarios and instantly run them with a single click.
+        Perfect for quickly exploring diverse evolutionary outcomes or repeating the same batch of scenarios.
+        """)
+        
+        st.subheader("Multi-Simulation Settings")
+        
+        # Template selection for quick multi-sim
+        templates = st.session_state.scenario_generator.get_available_templates()
+        template_options = {t.replace('_', ' ').title(): t for t in templates}
+        
+        selected_template_name = st.selectbox(
+            "Template:", 
+            options=list(template_options.keys()),
+            index=list(template_options.values()).index(st.session_state.last_multi_sim_settings['template_id']) 
+                if st.session_state.last_multi_sim_settings['template_id'] in template_options.values() else 0,
+            key="multi_template_selector"
+        )
+        template_id = template_options[selected_template_name]
+        
+        # Update the stored template_id when changed
+        if template_id != st.session_state.last_multi_sim_settings['template_id']:
+            st.session_state.last_multi_sim_settings['template_id'] = template_id
+        
+        # Number of scenarios selection
+        num_scenarios = st.slider(
+            "Number of simulations:", 1, 20, 
+            st.session_state.last_multi_sim_settings['num_scenarios'],
+            key="multi_num_scenarios"
+        )
+        
+        # Update stored num_scenarios when changed
+        if num_scenarios != st.session_state.last_multi_sim_settings['num_scenarios']:
+            st.session_state.last_multi_sim_settings['num_scenarios'] = num_scenarios
+        
+        # Show template description
+        template_desc = st.session_state.scenario_generator.get_template_description(template_id)
+        st.info(f"**Template Goal:** {template_desc}")
+        
+        # Generate button with clear labeling
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            if st.button(f"🚀 Generate {num_scenarios} New Simulations", key="multi_generate"):
+                with st.spinner(f"Generating {num_scenarios} optimized scenarios..."):
+                    # Generate scenarios with the same template (more consistent results)
+                    scenarios = []
+                    for i in range(num_scenarios):
+                        scenario = st.session_state.scenario_generator.generate_scenario(template_id)
+                        scenarios.append(scenario)
+                    
+                    # Save to session state
+                    st.session_state.generated_scenarios = scenarios
+                    st.session_state.last_multi_sim_settings['last_scenarios'] = scenarios
+                    
+                    # Save as presets automatically
+                    for scenario in scenarios:
+                        preset = create_preset_from_scenario(scenario)
+                        st.session_state.preset_manager.add_preset(preset)
+                    
+                    st.success(f"✅ Generated {len(scenarios)} scenarios with '{selected_template_name}' template")
+                    st.info("Select any scenario below to start a simulation, or use the 'Repeat Last Batch' button to generate the same settings again.")
+        
+        with col2:
+            # "Repeat Last Batch" button to regenerate the same scenarios
+            if st.button("🔄 Repeat Last Batch", key="repeat_last_batch"):
+                if st.session_state.last_multi_sim_settings['last_scenarios']:
+                    # Use the same template and count as before
+                    template_id = st.session_state.last_multi_sim_settings['template_id']
+                    num_to_generate = len(st.session_state.last_multi_sim_settings['last_scenarios'])
+                    
+                    with st.spinner(f"Regenerating {num_to_generate} scenarios with same settings..."):
+                        # Generate scenarios with the same template
+                        scenarios = []
+                        for i in range(num_to_generate):
+                            scenario = st.session_state.scenario_generator.generate_scenario(template_id)
+                            scenarios.append(scenario)
+                        
+                        # Save to session state
+                        st.session_state.generated_scenarios = scenarios
+                        st.session_state.last_multi_sim_settings['last_scenarios'] = scenarios
+                        
+                        # Save as presets automatically
+                        for scenario in scenarios:
+                            preset = create_preset_from_scenario(scenario)
+                            st.session_state.preset_manager.add_preset(preset)
+                        
+                        template_name = [k for k, v in template_options.items() if v == template_id][0]
+                        st.success(f"✅ Regenerated {len(scenarios)} scenarios with '{template_name}' template")
+                else:
+                    st.warning("No previous batch found. Generate a batch first.")
+        
+        # Show generated scenarios in a compact grid layout
+        if st.session_state.generated_scenarios:
+            st.subheader("Select a Simulation to Run")
+            
+            # Determine grid layout based on number of scenarios
+            num_cols = 2
+            num_scenarios = len(st.session_state.generated_scenarios)
+            
+            # Create a grid of scenario cards
+            rows = []
+            for i in range(0, num_scenarios, num_cols):
+                # Create a row with up to num_cols columns
+                cols = st.columns(num_cols)
+                row_scenarios = st.session_state.generated_scenarios[i:i+num_cols]
+                
+                for j, scenario in enumerate(row_scenarios):
+                    with cols[j]:
+                        # Create a card-like container for each scenario
+                        st.markdown(f"### 🧬 {scenario.name}")
+                        st.markdown(f"**Description:** {scenario.description}")
+                        
+                        # Show 3 key parameters for quick reference
+                        st.markdown("**Key Parameters:**")
+                        if 'mutation_rate' in scenario.parameters:
+                            st.markdown(f"- Mutation Rate: **{scenario.parameters['mutation_rate']:.3f}**")
+                        if 'regeneration_rate' in scenario.parameters:
+                            st.markdown(f"- Regeneration: **{scenario.parameters['regeneration_rate']:.1f}**")
+                        if 'initial_population' in scenario.parameters:
+                            st.markdown(f"- Initial Pop: **{scenario.parameters['initial_population']}**")
+                        
+                        # Button to create simulation from this scenario
+                        if st.button("▶️ Run This Simulation", key=f"run_multi_sim_{i+j}"):
+                            st.session_state.simulation = create_new_simulation(scenario.parameters)
+                            st.session_state.step_count = 0
+                            st.success(f"Created new simulation from scenario: {scenario.name}")
     
     # Add a separator
     st.sidebar.markdown("---")
@@ -769,103 +961,105 @@ else:
         with data_tabs[0]:  # Local Storage
             st.subheader("Save and Download Simulation Data")
             
-            # New Simulation History Log feature
-            with st.expander("Simulation History Log", expanded=True):
-                st.markdown("**Track and compare your simulation runs:**")
-                
-                # Create columns for the history log table
-                log_cols = st.columns([2, 1, 1, 1, 1, 1, 1])
-                log_cols[0].markdown("**Timestamp**")
-                log_cols[1].markdown("**Duration**")
-                log_cols[2].markdown("**Steps**")
-                log_cols[3].markdown("**Final Pop.**")
-                log_cols[4].markdown("**Regeneration**")
-                log_cols[5].markdown("**Mutation**")
-                log_cols[6].markdown("**Diversity**")
-                
-                # Get list of all history files
-                all_history_files = glob.glob('data/simulation_history_*.csv')
-                
-                # Initialize list to store run metadata
-                run_metadata = []
-                
-                # Process each file to extract metadata
-                for history_file in all_history_files:
-                    try:
-                        # Extract timestamp from filename
-                        filename = os.path.basename(history_file)
-                        timestamp_str = filename.replace('simulation_history_', '').replace('.csv', '')
-                        
-                        # Try to parse the timestamp
-                        if '_' in timestamp_str:
-                            parts = timestamp_str.split('_')
-                            if len(parts) >= 2:
-                                date_part = parts[0]
-                                time_part = parts[1]
-                                
-                                # Format date as YYYY-MM-DD HH:MM:SS
-                                formatted_date = f"{date_part[:4]}-{date_part[4:6]}-{date_part[6:8]} {time_part[:2]}:{time_part[2:4]}:{time_part[4:6]}"
-                            else:
-                                formatted_date = timestamp_str
+            # Export functions are defined at the top of the file
+
+        # New Simulation History Log feature
+        with st.expander("Simulation History Log", expanded=True):
+            st.markdown("**Track and compare your simulation runs:**")
+            
+            # Create columns for the history log table
+            log_cols = st.columns([2, 1, 1, 1, 1, 1, 1])
+            log_cols[0].markdown("**Timestamp**")
+            log_cols[1].markdown("**Duration**")
+            log_cols[2].markdown("**Steps**")
+            log_cols[3].markdown("**Final Pop.**")
+            log_cols[4].markdown("**Regeneration**")
+            log_cols[5].markdown("**Mutation**")
+            log_cols[6].markdown("**Diversity**")
+            
+            # Get list of all history files
+            all_history_files = glob.glob('data/simulation_history_*.csv')
+            
+            # Initialize list to store run metadata
+            run_metadata = []
+            
+            # Process each file to extract metadata
+            for history_file in all_history_files:
+                try:
+                    # Extract timestamp from filename
+                    filename = os.path.basename(history_file)
+                    timestamp_str = filename.replace('simulation_history_', '').replace('.csv', '')
+                    
+                    # Try to parse the timestamp
+                    if '_' in timestamp_str:
+                        parts = timestamp_str.split('_')
+                        if len(parts) >= 2:
+                            date_part = parts[0]
+                            time_part = parts[1]
+                            
+                            # Format date as YYYY-MM-DD HH:MM:SS
+                            formatted_date = f"{date_part[:4]}-{date_part[4:6]}-{date_part[6:8]} {time_part[:2]}:{time_part[2:4]}:{time_part[4:6]}"
                         else:
                             formatted_date = timestamp_str
-                        
-                        # Load data from CSV
-                        try:
-                            df = pd.read_csv(history_file)
-                            if not df.empty:
-                                # Extract final metrics
-                                final_step = df['step'].max() if 'step' in df.columns else 0
-                                final_pop = df['population_size'].iloc[-1] if 'population_size' in df.columns else 0
-                                
-                                # Extract resource regeneration rate if available
-                                # (This might not be directly stored in the history file)
-                                regen_rate = "N/A"
-                                
-                                # Extract mutation rate if available
-                                mutation_rate = "N/A"
-                                if 'current_mutation_rate' in df.columns:
-                                    mutation_rate = f"{df['current_mutation_rate'].iloc[-1]:.3f}"
-                                
-                                # Extract genetic diversity
-                                genetic_diversity = "N/A"
-                                if 'genetic_diversity' in df.columns:
-                                    genetic_diversity = f"{df['genetic_diversity'].iloc[-1]:.3f}"
-                                
-                                # Calculate duration based on steps
-                                duration = f"{final_step} steps"
-                                
-                                # Add to metadata list
-                                run_metadata.append({
-                                    'timestamp': formatted_date,
-                                    'duration': duration,
-                                    'steps': final_step,
-                                    'population': int(final_pop),
-                                    'regeneration': regen_rate,
-                                    'mutation': mutation_rate,
-                                    'diversity': genetic_diversity,
-                                    'filename': history_file
-                                })
-                        except Exception as e:
-                            # If failed to load, just skip this file
-                            pass
-                    except:
-                        # If parsing failed, use the raw filename
+                    else:
+                        formatted_date = timestamp_str
+                    
+                    # Load data from CSV
+                    try:
+                        df = pd.read_csv(history_file)
+                        if not df.empty:
+                            # Extract final metrics
+                            final_step = df['step'].max() if 'step' in df.columns else 0
+                            final_pop = df['population_size'].iloc[-1] if 'population_size' in df.columns else 0
+                            
+                            # Extract resource regeneration rate if available
+                            # (This might not be directly stored in the history file)
+                            regen_rate = "N/A"
+                            
+                            # Extract mutation rate if available
+                            mutation_rate = "N/A"
+                            if 'current_mutation_rate' in df.columns:
+                                mutation_rate = f"{df['current_mutation_rate'].iloc[-1]:.3f}"
+                            
+                            # Extract genetic diversity
+                            genetic_diversity = "N/A"
+                            if 'genetic_diversity' in df.columns:
+                                genetic_diversity = f"{df['genetic_diversity'].iloc[-1]:.3f}"
+                            
+                            # Calculate duration based on steps
+                            duration = f"{final_step} steps"
+                            
+                            # Add to metadata list
+                            run_metadata.append({
+                                'timestamp': formatted_date,
+                                'duration': duration,
+                                'steps': final_step,
+                                'population': int(final_pop),
+                                'regeneration': regen_rate,
+                                'mutation': mutation_rate,
+                                'diversity': genetic_diversity,
+                                'filename': history_file
+                            })
+                    except Exception as e:
+                        # If failed to load, just skip this file
                         pass
+                except Exception as e:
+                    # If parsing failed, use the raw filename
+                    pass
                 
-                # Sort by timestamp (newest first)
-                run_metadata.sort(key=lambda x: x['timestamp'], reverse=True)
-                
-                # Display the runs in the table
-                for run in run_metadata[:10]:  # Show the most recent 10 runs
-                    run_cols = st.columns([2, 1, 1, 1, 1, 1, 1])
-                    run_cols[0].write(run['timestamp'])
-                    run_cols[1].write(run['duration'])
-                    run_cols[2].write(str(run['steps']))
-                    run_cols[3].write(str(run['population']))
-                    run_cols[4].write(run['regeneration'])
-                    run_cols[5].write(run['mutation'])
-                    run_cols[6].write(run['diversity'])
+            # Sort by timestamp (newest first)
+            run_metadata.sort(key=lambda x: x['timestamp'], reverse=True)
+            
+            # Display the runs in the table
+            for run in run_metadata[:10]:  # Show the most recent 10 runs
+                run_cols = st.columns([2, 1, 1, 1, 1, 1, 1])
+                run_cols[0].write(run['timestamp'])
+                run_cols[1].write(run['duration'])
+                run_cols[2].write(str(run['steps']))
+                run_cols[3].write(str(run['population']))
+                run_cols[4].write(run['regeneration'])
+                run_cols[5].write(run['mutation'])
+                run_cols[6].write(run['diversity'])
             
             col1, col2 = st.columns(2)
             
@@ -1171,6 +1365,27 @@ else:
                     
                     st.pyplot(pop_fig)
                     
+                    # Add export buttons for the population dynamics visualization
+                    col_export1, col_export2, col_export3 = st.columns(3)
+                    with col_export1:
+                        st.markdown(get_image_download_link(
+                            pop_fig, 
+                            f"population_dynamics_{time.strftime('%Y%m%d_%H%M%S')}.png", 
+                            "📥 Download as PNG"
+                        ), unsafe_allow_html=True)
+                    with col_export2:
+                        st.markdown(get_image_download_link(
+                            pop_fig, 
+                            f"population_dynamics_{time.strftime('%Y%m%d_%H%M%S')}.pdf", 
+                            "📄 Download as PDF"
+                        ), unsafe_allow_html=True)
+                    with col_export3:
+                        st.markdown(get_image_download_link(
+                            pop_fig, 
+                            f"population_dynamics_{time.strftime('%Y%m%d_%H%M%S')}.svg", 
+                            "🖋️ Download as SVG"
+                        ), unsafe_allow_html=True)
+                    
                     # Add a population stability analysis
                     st.markdown("### Population Stability Analysis")
                     
@@ -1306,6 +1521,27 @@ else:
                     ax.set_title('Energy Trend Analysis with Confidence Interval')
                     
                     st.pyplot(energy_fig)
+                    
+                    # Add export buttons for the energy trends visualization
+                    col_export1, col_export2, col_export3 = st.columns(3)
+                    with col_export1:
+                        st.markdown(get_image_download_link(
+                            energy_fig, 
+                            f"energy_trends_{time.strftime('%Y%m%d_%H%M%S')}.png", 
+                            "📥 Download as PNG"
+                        ), unsafe_allow_html=True)
+                    with col_export2:
+                        st.markdown(get_image_download_link(
+                            energy_fig, 
+                            f"energy_trends_{time.strftime('%Y%m%d_%H%M%S')}.pdf", 
+                            "📄 Download as PDF"
+                        ), unsafe_allow_html=True)
+                    with col_export3:
+                        st.markdown(get_image_download_link(
+                            energy_fig, 
+                            f"energy_trends_{time.strftime('%Y%m%d_%H%M%S')}.svg", 
+                            "🖋️ Download as SVG"
+                        ), unsafe_allow_html=True)
                     
                     # Energy dynamics interpretation
                     st.markdown("### Energy Dynamics Interpretation")
