@@ -40,7 +40,7 @@ class Protocell:
         self.radius = 1.0
         
         # Use the provided division threshold or default to a lower value (30) as recommended
-        self.division_threshold = division_threshold if division_threshold is not None else 30.0
+        self.division_threshold = division_threshold if division_threshold is not None else 20.0  # Lowered to 20 as recommended
         
         # Decode genome to parameters
         self.parameters = self._decode_genome()
@@ -126,20 +126,20 @@ class Protocell:
         """
         # Calculate maintenance cost based on pattern stability
         # Less stable patterns require more maintenance
-        # Aggressively reduced base maintenance cost to 0.10 as recommended
-        base_maintenance_cost = 0.10
+        # Further reduced base maintenance cost to 0.05 as recommended for optimal sustainability
+        base_maintenance_cost = 0.05
         
         # Apply pattern-specific maintenance cost reductions
         # Different patterns have different metabolic efficiencies
         if self.pattern_type == 'maze' or self.pattern_type == 'mazes':
-            # Maze patterns get significant maintenance cost reduction (15% less)
-            base_maintenance_cost *= 0.85
+            # Maze patterns get significant maintenance cost reduction (20% less as recommended)
+            base_maintenance_cost *= 0.80
         elif self.pattern_type == 'stripes' and self.pattern_stability >= 0.6:
-            # Stable stripes are metabolically efficient (12% reduction)
-            base_maintenance_cost *= 0.88
+            # Stable stripes are metabolically efficient (15% reduction)
+            base_maintenance_cost *= 0.85
         elif self.pattern_type == 'spots':
-            # Spots get a modest reduction (8% less)
-            base_maintenance_cost *= 0.92
+            # Spots get a strong reduction to boost diversity (20% less as recommended)
+            base_maintenance_cost *= 0.80
             
         # Scale maintenance cost based on pattern stability
         maintenance_cost = base_maintenance_cost / (self.pattern_stability + 0.2)
@@ -230,8 +230,8 @@ class Protocell:
         # Calculate energy ratio for adaptive behaviors
         energy_ratio = self.energy / self.max_energy
         
-        # Set explicit division threshold of 35 energy units as recommended for aggressive settings
-        explicit_threshold = 35.0
+        # Set explicit division threshold of 20 energy units as recommended for extremely aggressive settings
+        explicit_threshold = 20.0
         
         # Size check with explicit threshold - no dynamic adjustment
         size_check = self.radius >= explicit_threshold
@@ -270,8 +270,8 @@ class Protocell:
         # Adjust mutation rate based on environment stress (represented by energy level)
         # Higher stress (low energy) increases mutation rate for faster adaptation
         energy_ratio = self.energy / self.max_energy
-        # Increased base mutation rate to 0.05 (5%) as recommended for aggressive settings
-        base_mutation_rate = 0.05  # Much higher mutation rate for increased genetic diversity
+        # Increased base mutation rate to 0.1 (10%) as recommended for extremely aggressive genetic diversity
+        base_mutation_rate = 0.1  # Maximum mutation rate for extreme genetic diversity
         adaptive_mutation_rate = base_mutation_rate * (1.0 + max(0, (0.7 - energy_ratio)) * 2)
         daughter_genome = self._mutate_genome(mutation_rate=adaptive_mutation_rate)
         
@@ -297,7 +297,7 @@ class Protocell:
         # Create and return daughter cell
         return Protocell(genome=daughter_genome, position=new_position, energy=daughter_energy)
         
-    def _mutate_genome(self, mutation_rate=0.05):  # Increased to 5% as recommended for aggressive settings
+    def _mutate_genome(self, mutation_rate=0.1):  # Increased to 10% as recommended for extremely aggressive settings
         """
         Create a mutated copy of the genome.
         
@@ -338,7 +338,7 @@ class Protocell:
         maintanence_cost = 0.3 * (1.0 - energy_efficiency)  # Lower efficiency means higher maintenance cost
         
         # Calculate division potential using explicit threshold (how close to division)
-        explicit_threshold = 35.0  # Same explicit threshold used in can_divide()
+        explicit_threshold = 20.0  # Same explicit threshold used in can_divide()
         size_check = self.radius >= explicit_threshold
         division_cost = 8.0 / self.pattern_stability
         energy_check = self.energy > (division_cost + 12.0)

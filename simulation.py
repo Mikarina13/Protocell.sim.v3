@@ -37,8 +37,8 @@ class Simulation:
             'data_output_interval': 10,
             'visualization_interval': 50,
             'auto_repopulate': True,
-            'mutation_rate': 0.05,  # Increased to 5% as recommended
-            'division_threshold': 30.0,  # Lower division threshold as recommended
+            'mutation_rate': 0.1,  # Increased to 10% as recommended for extreme genetic diversity
+            'division_threshold': 20.0,  # Further lowered division threshold to 20 as recommended
             'pattern_bonuses': True,  # Enable pattern-specific bonuses
             'min_genetic_diversity': 0.4,  # Minimum acceptable genetic diversity
             'diversity_mutation_boost': 0.05,  # Mutation rate boost when diversity is low
@@ -55,7 +55,7 @@ class Simulation:
                 size=(100, 100),
                 initial_resource=100.0,
                 max_resource=100.0,
-                regeneration_rate=32.0  # Updated with new default regeneration rate
+                regeneration_rate=60.0  # Further increased to 60.0 as recommended for extremely aggressive resource regeneration
             )
         else:
             self.environment = environment

@@ -155,6 +155,23 @@ SCENARIO_TEMPLATES = {
             "pattern_bonuses": True,                 # Fixed - Enable pattern-specific advantages
         }
     },
+    "extreme_optimization": {
+        "description": "Extreme optimization for maximum diversity and sustainability",
+        "parameters": {
+            "initial_resource": (120, 160),          # (min, max) - Maximum initial resources
+            "max_resource": (160, 200),              # (min, max) - Maximum resource ceiling
+            "regeneration_rate": (55, 65),           # (min, max) - Maximum regeneration rate
+            "initial_population": (45, 55),          # (min, max) - Maximum starting population
+            "min_population": (18, 25),              # (min, max) - Maximum minimum population
+            "max_population": (90, 120),             # (min, max) - Maximum population capacity
+            "mutation_rate": (0.09, 0.12),           # (min, max) - Maximum mutation rate (10%+)
+            "auto_repopulate": True,                 # Fixed - Automatically repopulate if needed
+            "division_threshold": (18, 22),          # (min, max) - Minimum division threshold (20)
+            "pattern_bonuses": True,                 # Fixed - Enable pattern-specific advantages
+            "maintenance_cost": (0.04, 0.06),        # (min, max) - Minimum maintenance cost (0.05)
+            "energy_efficiency": (0.45, 0.55),       # (min, max) - Maximum energy efficiency (0.5)
+        }
+    },
 }
 
 class Scenario:

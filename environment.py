@@ -13,7 +13,7 @@ class Environment:
     """
     
     def __init__(self, size=(100, 100), initial_resource=100.0, max_resource=100.0, 
-                 regeneration_rate=50.0):  # Further increased to 50.0 for even more aggressive resource regeneration
+                 regeneration_rate=60.0):  # Further increased to 60.0 as recommended for extremely aggressive resource regeneration
         """
         Initialize the environment with resource parameters.
         
@@ -74,8 +74,8 @@ class Environment:
         if self.resource_level <= 0:
             return 0
             
-        # Base efficiency set to 0.40 as recommended for aggressive settings
-        base_efficiency = 0.40
+        # Base efficiency increased to 0.50 as recommended for more aggressive settings
+        base_efficiency = 0.50
         
         # Calculate efficiency with pattern-specific bonuses
         # Enhanced pattern-specific advantages based on pattern type
