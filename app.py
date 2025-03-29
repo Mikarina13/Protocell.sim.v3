@@ -515,10 +515,79 @@ else:
         run_simulation_step()
         st.rerun()
     
-    # Show simulation visualizations
-    col1, col2 = st.columns([2, 1])
+    # Parameter Dashboard - NEW FEATURE
+    with st.expander("Parameter Dashboard", expanded=True):
+        st.subheader("Current Simulation Parameters")
+        
+        # Create a clean dashboard layout with 3 columns
+        col1, col2, col3 = st.columns(3)
+        
+        # Get current configuration and environment settings
+        config = st.session_state.simulation.config
+        env = st.session_state.simulation.environment
+        
+        # Column 1: Resource & Environment Parameters
+        with col1:
+            st.markdown("**Resource Parameters**")
+            st.info(f"Resource Level: {env.resource_level:.1f} / {env.max_resource_level:.1f}")
+            st.progress(min(1.0, env.resource_level / env.max_resource_level))
+            st.markdown(f"Regeneration Rate: **{env.regeneration_rate:.1f}** per step")
+            
+            # Show steps and current progress
+            st.markdown("**Simulation Progress**")
+            current_step = st.session_state.simulation.step_count
+            max_steps = config.get('max_steps', 1000)
+            st.info(f"Step: {current_step} / {max_steps}")
+            st.progress(min(1.0, current_step / max_steps))
+        
+        # Column 2: Population Parameters
+        with col2:
+            st.markdown("**Population Parameters**")
+            pop_size = len(st.session_state.simulation.protocells)
+            max_pop = config.get('max_population', 100)
+            st.info(f"Population Size: {pop_size} / {max_pop}")
+            st.progress(min(1.0, pop_size / max_pop))
+            st.markdown(f"Min Population: **{config.get('min_population', 10)}**")
+            
+            # Show mutation settings
+            st.markdown("**Genetic Parameters**")
+            current_mutation_rate = st.session_state.simulation.current_mutation_rate
+            base_mutation_rate = config.get('mutation_rate', 0.05)
+            
+            # Highlight if adaptive mutation is active
+            if current_mutation_rate > base_mutation_rate:
+                st.warning(f"Mutation Rate: **{current_mutation_rate:.3f}** (Adaptive Boost Active)")
+            else:
+                st.info(f"Mutation Rate: **{base_mutation_rate:.3f}**")
+        
+        # Column 3: Energy & Pattern Parameters 
+        with col3:
+            # Calculate average energy metrics from protocells
+            protocells = st.session_state.simulation.protocells
+            if protocells:
+                avg_energy = sum(p.energy for p in protocells) / len(protocells)
+                max_energy = protocells[0].max_energy if protocells else 100
+                st.markdown("**Energy Parameters**")
+                st.info(f"Average Energy: {avg_energy:.1f} / {max_energy:.1f}")
+                st.progress(min(1.0, avg_energy / max_energy))
+                
+                # Show pattern-related metrics
+                pattern_counts = {}
+                for p in protocells:
+                    pattern_counts[p.pattern_type] = pattern_counts.get(p.pattern_type, 0) + 1
+                
+                st.markdown("**Pattern Distribution**")
+                # Calculate percentages for each pattern type
+                for pattern, count in pattern_counts.items():
+                    percentage = (count / len(protocells)) * 100
+                    st.markdown(f"**{pattern.title()}**: {count} ({percentage:.1f}%)")
+            else:
+                st.info("No protocells currently available")
     
-    with col1:
+    # Real-Time Monitoring - NEW FEATURE
+    tabs = st.tabs(["Simulation History", "Population Metrics", "Real-Time Monitor"])
+    
+    with tabs[0]:
         # Show simulation history plots
         st.subheader("Simulation History")
         history = st.session_state.simulation.history
@@ -528,7 +597,7 @@ else:
         else:
             st.info("Run the simulation to see history plots")
     
-    with col2:
+    with tabs[1]:
         # Show protocell metrics
         st.subheader("Protocell Population")
         protocells = st.session_state.simulation.get_protocells()
@@ -537,6 +606,92 @@ else:
             st.pyplot(fig)
         else:
             st.info("No protocells currently in the simulation")
+            
+    with tabs[2]:
+        # Real-time monitor showing key metrics over the last 50 steps
+        st.subheader("Real-Time Monitoring")
+        
+        if history and len(history['population_size']) > 1:
+            # Create two columns for the monitoring display
+            monitor_col1, monitor_col2 = st.columns(2)
+            
+            with monitor_col1:
+                # Population and resource monitoring
+                # Take the last 50 steps (or all if less than 50)
+                window_size = min(50, len(history['population_size']))
+                steps = list(range(max(0, len(history['population_size']) - window_size), len(history['population_size'])))
+                
+                # Plot real-time population trend
+                pop_fig, ax = plt.subplots(figsize=(8, 3))
+                ax.plot(steps, history['population_size'][-window_size:], 'b-', label='Population')
+                ax.set_xlabel('Simulation Step')
+                ax.set_ylabel('Population', color='b')
+                ax.tick_params(axis='y', labelcolor='b')
+                
+                # Add resource level on secondary y-axis
+                ax2 = ax.twinx()
+                ax2.plot(steps, history['resource_level'][-window_size:], 'r-', label='Resources')
+                ax2.set_ylabel('Resource Level', color='r')
+                ax2.tick_params(axis='y', labelcolor='r')
+                
+                ax.set_title('Real-Time Population & Resources')
+                st.pyplot(pop_fig)
+            
+            with monitor_col2:
+                # Energy and diversity monitoring
+                energy_fig, ax = plt.subplots(figsize=(8, 3))
+                ax.plot(steps, history['avg_energy'][-window_size:], 'g-', label='Avg Energy')
+                ax.set_xlabel('Simulation Step')
+                ax.set_ylabel('Average Energy', color='g')
+                ax.tick_params(axis='y', labelcolor='g')
+                
+                # Add genetic diversity on secondary y-axis
+                ax2 = ax.twinx()
+                ax2.plot(steps, history['genetic_diversity'][-window_size:], 'orange', label='Genetic Diversity')
+                ax2.set_ylabel('Genetic Diversity', color='orange')
+                ax2.tick_params(axis='y', labelcolor='orange')
+                
+                ax.set_title('Real-Time Energy & Genetic Diversity')
+                st.pyplot(energy_fig)
+                
+            # Pattern distribution monitoring
+            if 'pattern_types' in history and history['pattern_types']:
+                st.subheader("Pattern Distribution Trend")
+                
+                # Get the pattern counts for the recent window
+                recent_patterns = history['pattern_types'][-window_size:]
+                
+                # Get all unique pattern types
+                all_patterns = set()
+                for patterns in recent_patterns:
+                    all_patterns.update(patterns.keys())
+                
+                # Create arrays for each pattern type
+                pattern_data = {pattern: [] for pattern in all_patterns}
+                
+                # Fill in the data
+                for step_patterns in recent_patterns:
+                    for pattern in all_patterns:
+                        pattern_data[pattern].append(step_patterns.get(pattern, 0))
+                
+                # Plot pattern distribution
+                pattern_fig, ax = plt.subplots(figsize=(10, 4))
+                
+                # Use a different color for each pattern type
+                colors = ['b', 'g', 'r', 'c', 'm', 'y', 'k', 'orange', 'purple', 'brown']
+                
+                for i, (pattern, counts) in enumerate(pattern_data.items()):
+                    ax.plot(steps, counts, color=colors[i % len(colors)], 
+                           label=pattern.title(), linewidth=2)
+                
+                ax.set_xlabel('Simulation Step')
+                ax.set_ylabel('Count')
+                ax.legend(loc='upper left')
+                ax.set_title('Pattern Type Distribution Over Time')
+                
+                st.pyplot(pattern_fig)
+        else:
+            st.info("Run the simulation to see real-time monitoring data")
     
     # Show selected protocell details
     st.subheader("Individual Protocell Details")
@@ -613,6 +768,104 @@ else:
         
         with data_tabs[0]:  # Local Storage
             st.subheader("Save and Download Simulation Data")
+            
+            # New Simulation History Log feature
+            with st.expander("Simulation History Log", expanded=True):
+                st.markdown("**Track and compare your simulation runs:**")
+                
+                # Create columns for the history log table
+                log_cols = st.columns([2, 1, 1, 1, 1, 1, 1])
+                log_cols[0].markdown("**Timestamp**")
+                log_cols[1].markdown("**Duration**")
+                log_cols[2].markdown("**Steps**")
+                log_cols[3].markdown("**Final Pop.**")
+                log_cols[4].markdown("**Regeneration**")
+                log_cols[5].markdown("**Mutation**")
+                log_cols[6].markdown("**Diversity**")
+                
+                # Get list of all history files
+                all_history_files = glob.glob('data/simulation_history_*.csv')
+                
+                # Initialize list to store run metadata
+                run_metadata = []
+                
+                # Process each file to extract metadata
+                for history_file in all_history_files:
+                    try:
+                        # Extract timestamp from filename
+                        filename = os.path.basename(history_file)
+                        timestamp_str = filename.replace('simulation_history_', '').replace('.csv', '')
+                        
+                        # Try to parse the timestamp
+                        if '_' in timestamp_str:
+                            parts = timestamp_str.split('_')
+                            if len(parts) >= 2:
+                                date_part = parts[0]
+                                time_part = parts[1]
+                                
+                                # Format date as YYYY-MM-DD HH:MM:SS
+                                formatted_date = f"{date_part[:4]}-{date_part[4:6]}-{date_part[6:8]} {time_part[:2]}:{time_part[2:4]}:{time_part[4:6]}"
+                            else:
+                                formatted_date = timestamp_str
+                        else:
+                            formatted_date = timestamp_str
+                        
+                        # Load data from CSV
+                        try:
+                            df = pd.read_csv(history_file)
+                            if not df.empty:
+                                # Extract final metrics
+                                final_step = df['step'].max() if 'step' in df.columns else 0
+                                final_pop = df['population_size'].iloc[-1] if 'population_size' in df.columns else 0
+                                
+                                # Extract resource regeneration rate if available
+                                # (This might not be directly stored in the history file)
+                                regen_rate = "N/A"
+                                
+                                # Extract mutation rate if available
+                                mutation_rate = "N/A"
+                                if 'current_mutation_rate' in df.columns:
+                                    mutation_rate = f"{df['current_mutation_rate'].iloc[-1]:.3f}"
+                                
+                                # Extract genetic diversity
+                                genetic_diversity = "N/A"
+                                if 'genetic_diversity' in df.columns:
+                                    genetic_diversity = f"{df['genetic_diversity'].iloc[-1]:.3f}"
+                                
+                                # Calculate duration based on steps
+                                duration = f"{final_step} steps"
+                                
+                                # Add to metadata list
+                                run_metadata.append({
+                                    'timestamp': formatted_date,
+                                    'duration': duration,
+                                    'steps': final_step,
+                                    'population': int(final_pop),
+                                    'regeneration': regen_rate,
+                                    'mutation': mutation_rate,
+                                    'diversity': genetic_diversity,
+                                    'filename': history_file
+                                })
+                        except Exception as e:
+                            # If failed to load, just skip this file
+                            pass
+                    except:
+                        # If parsing failed, use the raw filename
+                        pass
+                
+                # Sort by timestamp (newest first)
+                run_metadata.sort(key=lambda x: x['timestamp'], reverse=True)
+                
+                # Display the runs in the table
+                for run in run_metadata[:10]:  # Show the most recent 10 runs
+                    run_cols = st.columns([2, 1, 1, 1, 1, 1, 1])
+                    run_cols[0].write(run['timestamp'])
+                    run_cols[1].write(run['duration'])
+                    run_cols[2].write(str(run['steps']))
+                    run_cols[3].write(str(run['population']))
+                    run_cols[4].write(run['regeneration'])
+                    run_cols[5].write(run['mutation'])
+                    run_cols[6].write(run['diversity'])
             
             col1, col2 = st.columns(2)
             
@@ -847,6 +1100,618 @@ else:
                     st.info("No saved simulations found in database")
         
         with data_tabs[2]:  # Analysis
+            st.subheader("Data Visualization Suite")
+            st.write("Analyze simulation results with advanced visualizations")
+            
+            # Data Visualization Suite - NEW FEATURE
+            viz_tabs = st.tabs(["Population Dynamics", "Energy Trends", "Pattern Heatmap", "Genetic Analysis", "Custom Plots"])
+            
+            # Get current simulation data
+            history = st.session_state.simulation.history
+            protocells = st.session_state.simulation.protocells
+            
+            with viz_tabs[0]:  # Population Dynamics
+                st.markdown("### Population Dynamics Over Time")
+                
+                if history and len(history['population_size']) > 5:
+                    # Create enhanced population visualization
+                    pop_fig, ax = plt.subplots(figsize=(10, 5))
+                    
+                    # Plot main population line
+                    ax.plot(history['population_size'], 'b-', linewidth=2, label='Population Size')
+                    ax.set_xlabel('Simulation Step')
+                    ax.set_ylabel('Population Size', color='b')
+                    ax.tick_params(axis='y', labelcolor='b')
+                    
+                    # Add resource level on secondary y-axis
+                    ax2 = ax.twinx()
+                    ax2.plot(history['resource_level'], 'r-', linewidth=2, label='Resource Level')
+                    ax2.set_ylabel('Resource Level', color='r')
+                    ax2.tick_params(axis='y', labelcolor='r')
+                    
+                    # Add events markers if population has significant changes
+                    population = np.array(history['population_size'])
+                    # Find peaks and valleys in population
+                    peaks = []
+                    valleys = []
+                    
+                    for i in range(2, len(population)-2):
+                        # Simple peak detection
+                        if (population[i-2] < population[i-1] < population[i] > population[i+1] > population[i+2]):
+                            peaks.append(i)
+                        # Simple valley detection
+                        if (population[i-2] > population[i-1] > population[i] < population[i+1] < population[i+2]):
+                            valleys.append(i)
+                    
+                    # Mark significant peaks
+                    for peak in peaks:
+                        if population[peak] > np.mean(population) + np.std(population):
+                            ax.plot(peak, population[peak], 'g^', markersize=10, 
+                                   label='_nolegend_')
+                    
+                    # Mark significant valleys
+                    for valley in valleys:
+                        if population[valley] < np.mean(population) - np.std(population):
+                            ax.plot(valley, population[valley], 'rv', markersize=10, 
+                                   label='_nolegend_')
+                    
+                    # Create custom legend
+                    from matplotlib.lines import Line2D
+                    custom_lines = [
+                        Line2D([0], [0], color='b', lw=2),
+                        Line2D([0], [0], color='r', lw=2),
+                        Line2D([0], [0], marker='^', color='g', markersize=8, linestyle='None'),
+                        Line2D([0], [0], marker='v', color='r', markersize=8, linestyle='None')
+                    ]
+                    ax.legend(custom_lines, ['Population', 'Resources', 'Population Peak', 'Population Crash'], 
+                             loc='upper left', framealpha=0.7)
+                    
+                    ax.set_title('Population Dynamics with Resource Relationship')
+                    ax.grid(linestyle='--', alpha=0.7)
+                    
+                    st.pyplot(pop_fig)
+                    
+                    # Add a population stability analysis
+                    st.markdown("### Population Stability Analysis")
+                    
+                    # Calculate stability metrics
+                    if len(population) > 10:
+                        mean_pop = np.mean(population)
+                        std_pop = np.std(population)
+                        cv = (std_pop / mean_pop) * 100 if mean_pop > 0 else 0
+                        
+                        # Last 25% of simulation for stability assessment
+                        last_quarter = population[int(len(population)*0.75):]
+                        mean_recent = np.mean(last_quarter)
+                        std_recent = np.std(last_quarter)
+                        cv_recent = (std_recent / mean_recent) * 100 if mean_recent > 0 else 0
+                        
+                        # Create metrics display
+                        col1, col2, col3 = st.columns(3)
+                        
+                        with col1:
+                            st.metric("Average Population", f"{mean_pop:.1f}", 
+                                    f"{((mean_recent-mean_pop)/mean_pop)*100:.1f}% in last quarter" if mean_pop > 0 else "")
+                        
+                        with col2:
+                            st.metric("Population Stability", 
+                                    f"{100-min(cv, 100):.1f}%", 
+                                    f"{(cv-cv_recent):.1f}% change in last quarter")
+                            
+                        with col3:
+                            # Classify the population pattern
+                            stability_class = "Highly Stable"
+                            if cv > 50:
+                                stability_class = "Highly Volatile"
+                            elif cv > 30:
+                                stability_class = "Moderately Volatile"
+                            elif cv > 15:
+                                stability_class = "Somewhat Stable"
+                                
+                            st.metric("Population Pattern", stability_class)
+                            
+                        # Add explanation
+                        st.info("""
+                        **Population Stability** measures how consistent the population size remains over time.
+                        - **Stability %** higher means less variation (100% = perfect stability)
+                        - **Change %** positive means increasing stability (less variation) over time
+                        """)
+                else:
+                    st.info("Run the simulation for at least 5 steps to see population dynamics")
+                
+            with viz_tabs[1]:  # Energy Trends
+                st.markdown("### Energy Trends Analysis")
+                
+                if history and len(history['avg_energy']) > 5:
+                    # Create enhanced energy visualization
+                    energy_fig, ax = plt.subplots(figsize=(10, 5))
+                    
+                    # Plot main energy trend with confidence interval
+                    if 'avg_energy' in history:
+                        avg_energy = np.array(history['avg_energy'])
+                        steps = np.arange(len(avg_energy))
+                        
+                        # Smooth the data for trend line
+                        window_size = min(15, len(avg_energy)//5) if len(avg_energy) > 15 else 3
+                        if window_size % 2 == 0:
+                            window_size += 1  # Ensure odd window size
+                            
+                        from scipy.signal import savgol_filter
+                        try:
+                            # Apply Savitzky-Golay filter for smoothing if enough data points
+                            if len(avg_energy) > window_size:
+                                smoothed_energy = savgol_filter(avg_energy, window_size, 3)
+                            else:
+                                smoothed_energy = avg_energy
+                                
+                            # Plot original data as scatter with low alpha
+                            ax.scatter(steps, avg_energy, alpha=0.3, color='blue', s=10)
+                            
+                            # Plot smoothed trend line
+                            ax.plot(steps, smoothed_energy, 'b-', linewidth=2.5, label='Average Energy')
+                            
+                            # Calculate approximate confidence interval
+                            rolling_std = np.zeros_like(avg_energy)
+                            for i in range(len(avg_energy)):
+                                start_idx = max(0, i - window_size//2)
+                                end_idx = min(len(avg_energy), i + window_size//2 + 1)
+                                rolling_std[i] = np.std(avg_energy[start_idx:end_idx])
+                                
+                            # Plot confidence interval
+                            ax.fill_between(steps, 
+                                          smoothed_energy - rolling_std, 
+                                          smoothed_energy + rolling_std, 
+                                          color='blue', alpha=0.2, label='Energy Variation')
+                                          
+                            # Calculate trend direction based on last 25% of data
+                            quarter_point = int(len(smoothed_energy) * 0.75)
+                            if len(smoothed_energy) > 4:
+                                recent_trend = np.polyfit(steps[quarter_point:], smoothed_energy[quarter_point:], 1)[0]
+                                
+                                # Add trend direction annotation
+                                if recent_trend > 0.05:
+                                    trend_label = "Increasing Energy Trend ↑"
+                                    trend_color = 'green'
+                                elif recent_trend < -0.05:
+                                    trend_label = "Decreasing Energy Trend ↓"
+                                    trend_color = 'red'
+                                else:
+                                    trend_label = "Stable Energy Trend ↔"
+                                    trend_color = 'blue'
+                                    
+                                ax.text(0.02, 0.05, trend_label, transform=ax.transAxes, 
+                                       fontsize=12, color=trend_color, weight='bold')
+                        except:
+                            # Fallback if smoothing fails
+                            ax.plot(steps, avg_energy, 'b-', linewidth=2, label='Average Energy')
+                    
+                    # Add genetic diversity on secondary y-axis if available
+                    if 'genetic_diversity' in history:
+                        ax2 = ax.twinx()
+                        ax2.plot(history['genetic_diversity'], 'g-', linewidth=2, label='Genetic Diversity')
+                        ax2.set_ylabel('Genetic Diversity', color='g')
+                        ax2.tick_params(axis='y', labelcolor='g')
+                    
+                    # Add legend, labels, and grid
+                    lines1, labels1 = ax.get_legend_handles_labels()
+                    if 'genetic_diversity' in history:
+                        lines2, labels2 = ax2.get_legend_handles_labels()
+                        ax.legend(lines1 + lines2, labels1 + labels2, loc='upper left', framealpha=0.7)
+                    else:
+                        ax.legend(loc='upper left', framealpha=0.7)
+                        
+                    ax.set_xlabel('Simulation Step')
+                    ax.set_ylabel('Average Energy', color='b')
+                    ax.grid(linestyle='--', alpha=0.6)
+                    ax.set_title('Energy Trend Analysis with Confidence Interval')
+                    
+                    st.pyplot(energy_fig)
+                    
+                    # Energy dynamics interpretation
+                    st.markdown("### Energy Dynamics Interpretation")
+                    
+                    # Calculate energy metrics for interpretation
+                    if len(avg_energy) > 10:
+                        # Calculate energy stability/volatility
+                        energy_cv = (np.std(avg_energy) / np.mean(avg_energy)) * 100 if np.mean(avg_energy) > 0 else 0
+                        
+                        # Determine energy sufficiency level
+                        mean_energy_pct = np.mean(avg_energy) / 100  # Assuming max_energy is 100
+                        
+                        # Create interpretation text based on metrics
+                        if mean_energy_pct > 0.7:
+                            energy_status = "Abundant Energy"
+                            energy_desc = "Protocells have excess energy, leading to rapid growth and division."
+                        elif mean_energy_pct > 0.4:
+                            energy_status = "Sufficient Energy"
+                            energy_desc = "Good energy balance allowing for stable population growth."
+                        elif mean_energy_pct > 0.2:
+                            energy_status = "Limited Energy"
+                            energy_desc = "Protocells are surviving but may be struggling to maintain growth."
+                        else:
+                            energy_status = "Critical Energy Shortage"
+                            energy_desc = "Protocells are in survival mode with limited growth and division."
+                        
+                        # Create metrics display
+                        col1, col2 = st.columns(2)
+                        
+                        with col1:
+                            st.metric("Energy Status", energy_status)
+                            st.write(energy_desc)
+                            
+                        with col2:
+                            # Classify the energy stability
+                            if energy_cv < 10:
+                                stability_class = "Highly Stable"
+                                stability_desc = "Energy levels remain consistent over time."
+                            elif energy_cv < 25:
+                                stability_class = "Moderately Stable"
+                                stability_desc = "Some fluctuation in energy levels, but generally consistent."
+                            elif energy_cv < 50:
+                                stability_class = "Variable"
+                                stability_desc = "Significant energy fluctuations indicate a dynamic environment."
+                            else:
+                                stability_class = "Highly Variable"
+                                stability_desc = "Extreme energy fluctuations suggest boom-bust cycles."
+                                
+                            st.metric("Energy Stability", stability_class)
+                            st.write(stability_desc)
+                else:
+                    st.info("Run the simulation for at least 5 steps to see energy trends")
+                    
+            with viz_tabs[2]:  # Pattern Heatmap
+                st.markdown("### Pattern Distribution Heatmap")
+                
+                if history and 'pattern_types' in history and len(history['pattern_types']) > 5:
+                    # Get pattern data from history
+                    pattern_history = history['pattern_types']
+                    
+                    # Extract unique pattern types
+                    all_patterns = set()
+                    for patterns in pattern_history:
+                        all_patterns.update(patterns.keys())
+                    
+                    if all_patterns:
+                        # Sort patterns for consistent display
+                        all_patterns = sorted(list(all_patterns))
+                        
+                        # Create a matrix for the heatmap data
+                        # First dimension: time steps (rows)
+                        # Second dimension: pattern types (columns)
+                        steps = len(pattern_history)
+                        heatmap_data = np.zeros((steps, len(all_patterns)))
+                        
+                        for t in range(steps):
+                            current_patterns = pattern_history[t]
+                            for i, pattern in enumerate(all_patterns):
+                                heatmap_data[t, i] = current_patterns.get(pattern, 0)
+                        
+                        # Create a heatmap plot
+                        fig, ax = plt.subplots(figsize=(12, 8))
+                        
+                        # Determine appropriate step size for y-axis tick labels based on data size
+                        y_step = max(1, steps // 20)  # Show at most 20 tick labels on y-axis
+                        
+                        # Create the heatmap
+                        im = ax.imshow(heatmap_data, aspect='auto', cmap='viridis')
+                        
+                        # Set axis labels
+                        ax.set_yticks(np.arange(0, steps, y_step))
+                        ax.set_yticklabels([str(i) for i in range(0, steps, y_step)])
+                        ax.set_ylabel('Simulation Step')
+                        
+                        ax.set_xticks(np.arange(len(all_patterns)))
+                        ax.set_xticklabels([p.title() for p in all_patterns], rotation=45, ha='right')
+                        
+                        # Add colorbar
+                        cbar = fig.colorbar(im, ax=ax)
+                        cbar.set_label('Count')
+                        
+                        # Add title
+                        ax.set_title('Pattern Type Distribution Over Time')
+                        
+                        # Adjust layout
+                        plt.tight_layout()
+                        
+                        # Display the heatmap
+                        st.pyplot(fig)
+                        
+                        # Pattern dominance analysis
+                        st.markdown("### Pattern Dominance Analysis")
+                        
+                        # Calculate which patterns are dominant at different phases
+                        early_phase = heatmap_data[:steps//3].sum(axis=0)
+                        mid_phase = heatmap_data[steps//3:2*steps//3].sum(axis=0)
+                        late_phase = heatmap_data[2*steps//3:].sum(axis=0)
+                        
+                        # Create a bar chart for pattern dominance
+                        dom_fig, ax = plt.subplots(figsize=(10, 5))
+                        
+                        bar_width = 0.25
+                        x = np.arange(len(all_patterns))
+                        
+                        ax.bar(x - bar_width, early_phase, bar_width, label='Early Phase', color='skyblue')
+                        ax.bar(x, mid_phase, bar_width, label='Mid Phase', color='orange')
+                        ax.bar(x + bar_width, late_phase, bar_width, label='Late Phase', color='green')
+                        
+                        ax.set_xticks(x)
+                        ax.set_xticklabels([p.title() for p in all_patterns], rotation=45, ha='right')
+                        ax.set_ylabel('Total Count')
+                        ax.set_title('Pattern Dominance by Simulation Phase')
+                        ax.legend()
+                        
+                        plt.tight_layout()
+                        st.pyplot(dom_fig)
+                        
+                        # Pattern transition analysis
+                        st.markdown("### Pattern Transition Analysis")
+                        
+                        # Identify dominant pattern at each phase
+                        early_dominant = all_patterns[np.argmax(early_phase)] if np.max(early_phase) > 0 else "None"
+                        mid_dominant = all_patterns[np.argmax(mid_phase)] if np.max(mid_phase) > 0 else "None"
+                        late_dominant = all_patterns[np.argmax(late_phase)] if np.max(late_phase) > 0 else "None"
+                        
+                        # Create a columns layout for dominance analysis
+                        col1, col2, col3 = st.columns(3)
+                        
+                        with col1:
+                            st.markdown(f"**Early Phase (Steps 1-{steps//3})**")
+                            st.markdown(f"Dominant Pattern: **{early_dominant.title()}**")
+                            early_pct = np.max(early_phase) / early_phase.sum() * 100 if early_phase.sum() > 0 else 0
+                            st.markdown(f"Dominance: **{early_pct:.1f}%**")
+                            
+                        with col2:
+                            st.markdown(f"**Mid Phase (Steps {steps//3+1}-{2*steps//3})**")
+                            st.markdown(f"Dominant Pattern: **{mid_dominant.title()}**")
+                            mid_pct = np.max(mid_phase) / mid_phase.sum() * 100 if mid_phase.sum() > 0 else 0
+                            st.markdown(f"Dominance: **{mid_pct:.1f}%**")
+                            
+                        with col3:
+                            st.markdown(f"**Late Phase (Steps {2*steps//3+1}-{steps})**")
+                            st.markdown(f"Dominant Pattern: **{late_dominant.title()}**")
+                            late_pct = np.max(late_phase) / late_phase.sum() * 100 if late_phase.sum() > 0 else 0
+                            st.markdown(f"Dominance: **{late_pct:.1f}%**")
+                            
+                        # Pattern diversity analysis
+                        pattern_entropy = history['pattern_entropy']
+                        if len(pattern_entropy) > 0:
+                            # Calculate pattern diversity trends
+                            early_diversity = np.mean(pattern_entropy[:steps//3]) if steps//3 > 0 else 0
+                            mid_diversity = np.mean(pattern_entropy[steps//3:2*steps//3]) if steps//3 > 0 else 0
+                            late_diversity = np.mean(pattern_entropy[2*steps//3:]) if steps//3 > 0 else 0
+                            
+                            # Interpret diversity trend
+                            if late_diversity > early_diversity * 1.1:
+                                diversity_trend = "Increasing pattern diversity over time"
+                                trend_color = "green"
+                            elif late_diversity < early_diversity * 0.9:
+                                diversity_trend = "Decreasing pattern diversity over time"
+                                trend_color = "red"
+                            else:
+                                diversity_trend = "Stable pattern diversity throughout simulation"
+                                trend_color = "blue"
+                                
+                            st.markdown(f"**Diversity Trend:** <span style='color:{trend_color}'>{diversity_trend}</span>", unsafe_allow_html=True)
+                    else:
+                        st.info("No pattern type data available in the simulation history")
+                else:
+                    st.info("Run the simulation for at least 5 steps to see pattern distribution")
+                    
+            with viz_tabs[3]:  # Genetic Analysis
+                st.markdown("### Genetic Diversity Analysis")
+                
+                if history and 'genetic_diversity' in history and len(history['genetic_diversity']) > 5:
+                    # Plot genetic diversity over time
+                    gen_fig, ax = plt.subplots(figsize=(10, 6))
+                    
+                    genetic_diversity = np.array(history['genetic_diversity'])
+                    steps = np.arange(len(genetic_diversity))
+                    
+                    # Plot main diversity line
+                    ax.plot(steps, genetic_diversity, 'purple', linewidth=2.5, label='Genetic Diversity')
+                    
+                    # Add mutation rate if available
+                    if 'current_mutation_rate' in history:
+                        mutation_rate = np.array(history['current_mutation_rate'])
+                        # Scale mutation rate to fit on the same plot
+                        scaled_mutation = mutation_rate * (max(genetic_diversity) / max(mutation_rate)) if max(mutation_rate) > 0 else mutation_rate
+                        
+                        ax2 = ax.twinx()
+                        ax2.plot(steps, mutation_rate, 'orange', linewidth=2, label='Mutation Rate')
+                        ax2.set_ylabel('Mutation Rate', color='orange')
+                        ax2.tick_params(axis='y', labelcolor='orange')
+                        
+                        # Add annotation for mutation rate scale
+                        ax2.text(0.02, 0.05, f"Mutation Range: {min(mutation_rate):.3f}-{max(mutation_rate):.3f}", 
+                               transform=ax2.transAxes, fontsize=10, color='orange')
+                    
+                    # Add title and labels
+                    ax.set_title('Genetic Diversity Over Time')
+                    ax.set_xlabel('Simulation Step')
+                    ax.set_ylabel('Genetic Diversity', color='purple')
+                    ax.tick_params(axis='y', labelcolor='purple')
+                    ax.grid(linestyle='--', alpha=0.6)
+                    
+                    # Custom legend
+                    lines1, labels1 = ax.get_legend_handles_labels()
+                    if 'current_mutation_rate' in history:
+                        lines2, labels2 = ax2.get_legend_handles_labels()
+                        ax.legend(lines1 + lines2, labels1 + labels2, loc='upper left', framealpha=0.7)
+                    else:
+                        ax.legend(loc='upper left', framealpha=0.7)
+                    
+                    st.pyplot(gen_fig)
+                    
+                    # Genetic diversity interpretation
+                    st.markdown("### Genetic Diversity Interpretation")
+                    
+                    # Calculate metrics for interpretation
+                    if len(genetic_diversity) > 10:
+                        mean_diversity = np.mean(genetic_diversity)
+                        
+                        # Calculate trend
+                        last_quarter = genetic_diversity[int(len(genetic_diversity)*0.75):]
+                        mean_recent = np.mean(last_quarter)
+                        
+                        # Determine diversity level
+                        if mean_diversity > 0.6:
+                            diversity_level = "High Genetic Diversity"
+                            diversity_desc = "Excellent variation in the population, indicating healthy evolution."
+                        elif mean_diversity > 0.4:
+                            diversity_level = "Moderate Genetic Diversity"
+                            diversity_desc = "Good variation in the population, supporting evolutionary adaptation."
+                        elif mean_diversity > 0.2:
+                            diversity_level = "Low Genetic Diversity"
+                            diversity_desc = "Limited variation may be constraining evolutionary potential."
+                        else:
+                            diversity_level = "Very Low Genetic Diversity"
+                            diversity_desc = "Poor variation suggests genetic bottleneck or strong selection pressure."
+                        
+                        # Determine trend direction
+                        if mean_recent > mean_diversity * 1.1:
+                            trend_direction = "Increasing"
+                            trend_desc = "Diversity is improving over time, suggesting successful adaptation."
+                            trend_color = "green"
+                        elif mean_recent < mean_diversity * 0.9:
+                            trend_direction = "Decreasing"
+                            trend_desc = "Diversity is declining, which may indicate selection pressure or genetic drift."
+                            trend_color = "red"
+                        else:
+                            trend_direction = "Stable"
+                            trend_desc = "Diversity is maintaining a consistent level throughout the simulation."
+                            trend_color = "blue"
+                        
+                        # Display metrics
+                        col1, col2 = st.columns(2)
+                        
+                        with col1:
+                            st.metric("Genetic Diversity Level", diversity_level, 
+                                    f"{((mean_recent-mean_diversity)/mean_diversity)*100:.1f}% change in last quarter" if mean_diversity > 0 else "")
+                            st.write(diversity_desc)
+                            
+                        with col2:
+                            st.markdown(f"**Trend Direction:** <span style='color:{trend_color}'>{trend_direction}</span>", unsafe_allow_html=True)
+                            st.write(trend_desc)
+                            
+                            # Add adaptive mutation info if available
+                            if 'adaptive_measures_active' in history:
+                                adaptive_count = sum(history['adaptive_measures_active'])
+                                adaptive_pct = (adaptive_count / len(history['adaptive_measures_active'])) * 100
+                                
+                                if adaptive_pct > 0:
+                                    st.metric("Adaptive Mutation Active", 
+                                            f"{adaptive_pct:.1f}% of time", 
+                                            f"{adaptive_count} steps")
+                                    st.write("Simulation activated higher mutation rates to maintain genetic diversity.")
+                else:
+                    st.info("Run the simulation for at least 5 steps to see genetic diversity analysis")
+                
+            with viz_tabs[4]:  # Custom Plots
+                st.markdown("### Custom Data Visualization")
+                st.write("Create custom plots to explore relationships between different metrics")
+                
+                if history and len(history['population_size']) > 5:
+                    # Get available metrics for selection
+                    available_metrics = []
+                    for key, value in history.items():
+                        if isinstance(value, list) and len(value) > 0 and not isinstance(value[0], dict):
+                            available_metrics.append(key)
+                    
+                    if available_metrics:
+                        # Create selection and plotting options
+                        col1, col2 = st.columns(2)
+                        
+                        with col1:
+                            x_metric = st.selectbox("X-Axis Metric:", available_metrics, 
+                                                 index=available_metrics.index('step') if 'step' in available_metrics else 0,
+                                                 key="x_metric")
+                        
+                        with col2:
+                            y_metric = st.selectbox("Y-Axis Metric:", available_metrics,
+                                                 index=available_metrics.index('population_size') if 'population_size' in available_metrics else 0,
+                                                 key="y_metric")
+                        
+                        # Additional plotting options
+                        col1, col2, col3 = st.columns(3)
+                        
+                        with col1:
+                            plot_type = st.selectbox("Plot Type:", ["Line", "Scatter", "Both"], index=2)
+                        
+                        with col2:
+                            use_log_scale = st.checkbox("Logarithmic Scale", False)
+                            
+                        with col3:
+                            add_trendline = st.checkbox("Add Trendline", True)
+                        
+                        # Get the data for the selected metrics
+                        x_data = np.array(history[x_metric]) if x_metric in history else np.arange(len(history['population_size']))
+                        y_data = np.array(history[y_metric]) if y_metric in history else np.zeros(len(x_data))
+                        
+                        # Create the custom plot
+                        custom_fig, ax = plt.subplots(figsize=(10, 6))
+                        
+                        # Plot the data according to selected options
+                        if plot_type in ["Line", "Both"]:
+                            ax.plot(x_data, y_data, 'b-', linewidth=2, label=y_metric.replace('_', ' ').title())
+                            
+                        if plot_type in ["Scatter", "Both"]:
+                            ax.scatter(x_data, y_data, color='blue', alpha=0.5, s=30, label='_nolegend_')
+                        
+                        # Add trendline if selected
+                        if add_trendline and len(x_data) > 1:
+                            try:
+                                # Calculate and plot trendline
+                                z = np.polyfit(x_data, y_data, 1)
+                                p = np.poly1d(z)
+                                ax.plot(x_data, p(x_data), "r--", linewidth=1.5, 
+                                      label=f'Trend: y={z[0]:.4f}x+{z[1]:.4f}')
+                                
+                                # Calculate and display correlation coefficient
+                                corr_coef = np.corrcoef(x_data, y_data)[0, 1]
+                                ax.text(0.05, 0.95, f"Correlation: {corr_coef:.3f}", 
+                                      transform=ax.transAxes, fontsize=10)
+                            except:
+                                # Skip trendline on error
+                                pass
+                        
+                        # Set log scale if selected
+                        if use_log_scale:
+                            if np.all(y_data > 0):
+                                ax.set_yscale('log')
+                            else:
+                                st.warning("Log scale not applied: Y data contains zero or negative values")
+                        
+                        # Set labels and title
+                        ax.set_xlabel(x_metric.replace('_', ' ').title())
+                        ax.set_ylabel(y_metric.replace('_', ' ').title())
+                        ax.set_title(f'{y_metric.replace("_", " ").title()} vs {x_metric.replace("_", " ").title()}')
+                        ax.grid(linestyle='--', alpha=0.6)
+                        ax.legend()
+                        
+                        st.pyplot(custom_fig)
+                        
+                        # Simple data statistics
+                        st.markdown("### Data Statistics")
+                        
+                        # Calculate basic statistics
+                        stats_data = {
+                            "Metric": [x_metric.replace('_', ' ').title(), y_metric.replace('_', ' ').title()],
+                            "Mean": [np.mean(x_data), np.mean(y_data)],
+                            "Median": [np.median(x_data), np.median(y_data)],
+                            "Min": [np.min(x_data), np.min(y_data)],
+                            "Max": [np.max(x_data), np.max(y_data)],
+                            "Std Dev": [np.std(x_data), np.std(y_data)]
+                        }
+                        
+                        # Convert to DataFrame and display
+                        stats_df = pd.DataFrame(stats_data)
+                        st.dataframe(stats_df, use_container_width=True)
+                    else:
+                        st.info("No numeric metrics available for plotting")
+                else:
+                    st.info("Run the simulation for at least 5 steps to create custom plots")
+                    
+            # Comparative Analysis section
             st.subheader("Comparative Analysis")
             
             # Get list of simulations for comparison
