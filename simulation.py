@@ -98,16 +98,19 @@ class Simulation:
         # Increment step counter
         self.step_count += 1
         
-        # First, regenerate environment resources
-        self.environment.regenerate_resources()
+        # First, regenerate environment resources with dynamic scaling
+        population_size = len(self.protocells)
+        resource_ratio = self.environment.resource_level / self.environment.max_resource_level
+        self.environment.regenerate_resources(population_size=population_size, resource_ratio=resource_ratio)
         
-        # Track total energy gained by all protocells in this step
+        # Track metrics for this step
         total_energy_gain = 0
+        resources_depleted = 0
         
         # Update each protocell's energy and grow/divide if possible
         new_protocells = []
         for protocell in self.protocells:
-            # Update energy and track gain
+            # Update energy (resources are already depleted in the environment.get_energy_gain method)
             energy_gain = protocell.update_energy(self.environment)
             total_energy_gain += energy_gain
             
@@ -120,8 +123,7 @@ class Simulation:
                 daughter = protocell.divide()
                 new_protocells.append(daughter)
                 
-        # Deplete resources based on total energy gained
-        self.environment.deplete_resources(total_energy_gain)
+        # Resource depletion is now handled directly in the environment.get_energy_gain method
         
         # Add new protocells to population
         self.protocells.extend(new_protocells)

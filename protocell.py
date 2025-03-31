@@ -156,8 +156,8 @@ class Protocell:
         # Apply maintenance cost
         self.energy -= maintenance_cost
         
-        # Get energy gain from environment - environment now depletes resources
-        energy_gain = environment.get_energy_gain(self)
+        # Get energy gain and resource depletion from environment
+        energy_gain, resources_depleted = environment.get_energy_gain(self)
         
         # Update energy
         old_energy = self.energy
