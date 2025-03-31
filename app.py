@@ -288,7 +288,7 @@ if st.session_state.simulation is None:
         
         # Simulation parameters
         st.subheader("Simulation Parameters")
-        max_steps = st.slider("Maximum Steps", 100, 2000, 1000)
+        max_steps = st.slider("Maximum Steps", 100, 2000, 150)  # Changed default from 1000 to 150 as requested
         
         # Create config dictionary
         config = {
