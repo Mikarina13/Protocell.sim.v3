@@ -129,9 +129,9 @@ class Protocell:
         """
         # Calculate maintenance cost based on pattern stability
         # Less stable patterns require more maintenance
-        # Further reduced base maintenance cost to 0.03 to help maintain higher energy levels
-        # This is a key change to keep average energy above 30 as requested
-        base_maintenance_cost = 0.03
+        # Further reduced base maintenance cost by 25% (from 0.03 to 0.0225) to help maintain higher energy levels
+        # This is a key change to keep average energy above 30 as requested by the team
+        base_maintenance_cost = 0.0225  # 25% reduction from 0.03
         
         # Apply pattern-specific maintenance cost reductions
         # Different patterns have different metabolic efficiencies

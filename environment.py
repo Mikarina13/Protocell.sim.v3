@@ -77,9 +77,9 @@ class Environment:
         # Increment step counter for cycles and pulses
         self.step_counter += 1
         
-        # Base regeneration at 10 units per step as specifically requested
-        # This is increased from previous values to ensure better resource sustainability
-        base_regeneration = 10.0
+        # Base regeneration increased to 15 units per step as specifically requested by the team
+        # This is significantly increased from previous values to prevent population crashes
+        base_regeneration = 15.0
         
         # Dynamic scaling factors
         population_factor = 1.0
@@ -227,10 +227,12 @@ class Environment:
             pattern_bonus = 1.0
             
         # Calculate final efficiency including pattern stability (squared) and pattern type bonus
-        # Now modified to include φ: bonus = (stability)^2 * exp(-|stability - φ|)
-        # This creates stronger selection pressure for stable patterns, with an extra boost for patterns near φ
-        phi_bonus = math.exp(-abs(protocell.pattern_stability - self.phi))
-        efficiency = base_efficiency * pattern_bonus * (1 + (protocell.pattern_stability * protocell.pattern_stability) * phi_bonus)
+        # Enhanced φ-based bonuses as requested by the team
+        # Modified to include stronger φ influence: bonus = (stability)^2 * exp(-0.6*|stability - φ|)
+        # The 0.6 multiplier in the exponent makes the φ-based bonus stronger (less penalty for distance from φ)
+        # This creates stronger selection pressure for stable patterns, with a significantly larger boost for patterns near φ
+        phi_bonus = math.exp(-0.6 * abs(protocell.pattern_stability - self.phi))  # Reduced penalty for distance from φ
+        efficiency = base_efficiency * pattern_bonus * (1 + (protocell.pattern_stability * protocell.pattern_stability) * phi_bonus * 1.5)  # 50% increase in φ bonus impact
         
         # Calculate potential energy gain based on resource level and efficiency
         # Increased base rate from 0.15 to 0.25 for even stronger energy acquisition
