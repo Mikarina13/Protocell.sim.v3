@@ -55,7 +55,13 @@ class Simulation:
                 size=(100, 100),
                 initial_resource=100.0,
                 max_resource=100.0,
-                regeneration_rate=60.0  # Further increased to 60.0 as recommended for extremely aggressive resource regeneration
+                regeneration_rate=60.0,  # Further increased to 60.0 as recommended for extremely aggressive resource regeneration
+                resource_cycle_enabled=True,    # Enable resource cycles by default
+                resource_cycle_period=20,       # 20-step cycle period as requested
+                resource_cycle_amplitude=0.3,   # 30% amplitude for resource cycles
+                resource_pulse_enabled=True,    # Enable resource pulses by default
+                resource_pulse_period=20,       # Pulse every 20 steps as requested
+                resource_pulse_amount=20.0      # Add 20 units per pulse
             )
         else:
             self.environment = environment

@@ -78,10 +78,25 @@ if 'last_multi_sim_settings' not in st.session_state:
 
 def create_new_simulation(config):
     """Create a new simulation with the given configuration."""
+    # Check for new environmental variability parameters
+    resource_cycle_enabled = config.get('resource_cycle_enabled', True)
+    resource_cycle_period = config.get('resource_cycle_period', 20)
+    resource_cycle_amplitude = config.get('resource_cycle_amplitude', 0.3)
+    resource_pulse_enabled = config.get('resource_pulse_enabled', True)
+    resource_pulse_period = config.get('resource_pulse_period', 20)
+    resource_pulse_amount = config.get('resource_pulse_amount', 20.0)
+    
     environment = Environment(
         initial_resource=config['initial_resource'],
         max_resource=config['max_resource'],
-        regeneration_rate=config['regeneration_rate']
+        regeneration_rate=config['regeneration_rate'],
+        # Add environmental variability parameters
+        resource_cycle_enabled=resource_cycle_enabled,
+        resource_cycle_period=resource_cycle_period,
+        resource_cycle_amplitude=resource_cycle_amplitude,
+        resource_pulse_enabled=resource_pulse_enabled,
+        resource_pulse_period=resource_pulse_period,
+        resource_pulse_amount=resource_pulse_amount
     )
     
     protocells = [Protocell() for _ in range(config['initial_population'])]
@@ -94,7 +109,14 @@ def create_new_simulation(config):
         'data_output_interval': 10,
         'visualization_interval': 1,
         'auto_repopulate': config['auto_repopulate'],
-        'mutation_rate': config['mutation_rate']
+        'mutation_rate': config['mutation_rate'],
+        # Include environmental variability parameters in config for future reference
+        'resource_cycle_enabled': resource_cycle_enabled,
+        'resource_cycle_period': resource_cycle_period,
+        'resource_cycle_amplitude': resource_cycle_amplitude,
+        'resource_pulse_enabled': resource_pulse_enabled,
+        'resource_pulse_period': resource_pulse_period,
+        'resource_pulse_amount': resource_pulse_amount
     }
     
     return Simulation(environment, protocells, simulation_config)
@@ -220,8 +242,36 @@ if st.session_state.simulation is None:
         max_resource = st.slider("Max Resource Level", 50, 200, 100)
         regeneration_rate = st.slider("Resource Regeneration Rate", 1.0, 50.0, 45.0)
         
+        # Environmental Variability Parameters
+        st.subheader("Environmental Variability")
+        
+        # Resource cycles parameters
+        resource_cycle_enabled = st.checkbox("Enable Resource Cycles", True,
+                                           help="Enable cyclical fluctuations in resource regeneration rate")
+        
+        resource_cycle_col1, resource_cycle_col2 = st.columns(2)
+        with resource_cycle_col1:
+            resource_cycle_period = st.slider("Cycle Period (steps)", 5, 50, 20,
+                                            help="Number of steps for a complete resource cycle")
+        with resource_cycle_col2:
+            resource_cycle_amplitude = st.slider("Cycle Amplitude", 0.1, 0.5, 0.3, 
+                                              format="%.2f",
+                                              help="Magnitude of cycle fluctuation (±30% by default)")
+        
+        # Resource pulse parameters
+        resource_pulse_enabled = st.checkbox("Enable Resource Pulses", True,
+                                           help="Enable periodic resource pulses for environmental disruption")
+        
+        resource_pulse_col1, resource_pulse_col2 = st.columns(2)
+        with resource_pulse_col1:
+            resource_pulse_period = st.slider("Pulse Period (steps)", 5, 50, 20,
+                                            help="Number of steps between resource pulses")
+        with resource_pulse_col2:
+            resource_pulse_amount = st.slider("Pulse Amount", 5.0, 40.0, 20.0,
+                                           help="Amount of resources added during each pulse")
+        
         # Resource competition info
-        st.info("Resources are now depleted based on protocell energy consumption, creating a realistic ecosystem. The aggressive regeneration rate (45.0) helps balance depletion and prevents system collapse while supporting higher genetic diversity.")
+        st.info("Resources are now depleted based on protocell energy consumption, creating a realistic ecosystem. The aggressive regeneration rate (45.0) helps balance depletion and prevents system collapse while supporting higher genetic diversity. Environmental variability through resource cycles and pulses creates selection pressure for adaptable protocells.")
         
         # Population parameters
         st.subheader("Population Parameters")
@@ -250,7 +300,14 @@ if st.session_state.simulation is None:
             'max_population': max_population,
             'mutation_rate': mutation_rate,
             'auto_repopulate': auto_repopulate,
-            'max_steps': max_steps
+            'max_steps': max_steps,
+            # Add the environmental variability parameters
+            'resource_cycle_enabled': resource_cycle_enabled,
+            'resource_cycle_period': resource_cycle_period,
+            'resource_cycle_amplitude': resource_cycle_amplitude,
+            'resource_pulse_enabled': resource_pulse_enabled,
+            'resource_pulse_period': resource_pulse_period,
+            'resource_pulse_amount': resource_pulse_amount
         }
         
         # Create button
@@ -724,6 +781,20 @@ else:
             st.info(f"Resource Level: {env.resource_level:.1f} / {env.max_resource_level:.1f}")
             st.progress(min(1.0, env.resource_level / env.max_resource_level))
             st.markdown(f"Regeneration Rate: **{env.regeneration_rate:.1f}** per step")
+            
+            # Show environmental variability settings
+            st.markdown("**Environmental Variability**")
+            if env.resource_cycle_enabled:
+                cycle_status = f"✓ Cycles: {env.resource_cycle_period} steps (±{int(env.resource_cycle_amplitude*100)}%)"
+                st.success(cycle_status)
+            else:
+                st.info("❌ Resource Cycles: Disabled")
+                
+            if env.resource_pulse_enabled:
+                pulse_status = f"✓ Pulses: +{env.resource_pulse_amount:.1f} every {env.resource_pulse_period} steps"
+                st.success(pulse_status)
+            else:
+                st.info("❌ Resource Pulses: Disabled")
             
             # Show steps and current progress
             st.markdown("**Simulation Progress**")

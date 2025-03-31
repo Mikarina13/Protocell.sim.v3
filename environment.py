@@ -1,4 +1,5 @@
 import numpy as np
+import math
 
 class Environment:
     """
@@ -10,10 +11,23 @@ class Environment:
         max_resource_level (float): Maximum resource level
         regeneration_rate (float): Rate at which resources regenerate per step
         resource_history (list): History of resource levels over time
+        resource_cycle_enabled (bool): Whether resource cycle is enabled
+        resource_cycle_period (int): Resource cycle period in steps
+        resource_cycle_amplitude (float): Resource cycle amplitude
+        resource_pulse_enabled (bool): Whether resource pulses are enabled
+        resource_pulse_period (int): Resource pulse period in steps
+        resource_pulse_amount (float): Resource pulse amount
+        step_counter (int): Counter for tracking steps for cycles and pulses
     """
     
     def __init__(self, size=(100, 100), initial_resource=100.0, max_resource=100.0, 
-                 regeneration_rate=60.0):  # Further increased to 60.0 as recommended for extremely aggressive resource regeneration
+                 regeneration_rate=60.0,  # Further increased to 60.0 as recommended for extremely aggressive resource regeneration
+                 resource_cycle_enabled=True,   # Enable resource cycles by default
+                 resource_cycle_period=20,      # 20-step cycle period as requested
+                 resource_cycle_amplitude=0.3,  # 30% amplitude for resource cycles
+                 resource_pulse_enabled=True,   # Enable resource pulses by default
+                 resource_pulse_period=20,      # Pulse every 20 steps as requested
+                 resource_pulse_amount=20.0):   # Add 20 units per pulse
         """
         Initialize the environment with resource parameters.
         
@@ -22,6 +36,12 @@ class Environment:
             initial_resource (float): Initial resource level
             max_resource (float): Maximum resource level
             regeneration_rate (float): Rate at which resources regenerate per step
+            resource_cycle_enabled (bool): Whether resource cycle is enabled
+            resource_cycle_period (int): Resource cycle period in steps
+            resource_cycle_amplitude (float): Resource cycle amplitude
+            resource_pulse_enabled (bool): Whether resource pulses are enabled
+            resource_pulse_period (int): Resource pulse period in steps
+            resource_pulse_amount (float): Resource pulse amount
         """
         self.size = size
         self.resource_level = initial_resource
@@ -29,20 +49,44 @@ class Environment:
         self.regeneration_rate = regeneration_rate
         self.resource_history = [initial_resource]
         
+        # Environmental variability parameters
+        self.resource_cycle_enabled = resource_cycle_enabled
+        self.resource_cycle_period = resource_cycle_period
+        self.resource_cycle_amplitude = resource_cycle_amplitude
+        self.resource_pulse_enabled = resource_pulse_enabled
+        self.resource_pulse_period = resource_pulse_period
+        self.resource_pulse_amount = resource_pulse_amount
+        self.step_counter = 0
+        
     def regenerate_resources(self, population_size=None, resource_ratio=None):
         """
         Regenerate resources at the specified rate, with dynamic scaling based on population.
+        Includes environmental variability with resource cycles and pulses.
         
         Args:
             population_size (int, optional): Current population size for dynamic scaling
             resource_ratio (float, optional): Current resource to max resource ratio
+            
+        Returns:
+            float: Amount of resources regenerated
         """
+        # Increment step counter for cycles and pulses
+        self.step_counter += 1
+        
         # Base regeneration at the specified rate (now consistently 10 units per step)
         base_regeneration = 10.0
         
         # Dynamic scaling factors
         population_factor = 1.0
         scarcity_factor = 1.0
+        cycle_factor = 1.0
+        
+        # Apply resource cycle if enabled
+        if self.resource_cycle_enabled and self.resource_cycle_period > 0:
+            # Calculate cycle phase (0 to 2π)
+            cycle_phase = 2 * np.pi * (self.step_counter % self.resource_cycle_period) / self.resource_cycle_period
+            # Apply sinusoidal variation to regeneration rate
+            cycle_factor = 1.0 + self.resource_cycle_amplitude * np.sin(cycle_phase)
         
         # Scale based on population size
         if population_size is not None:
@@ -66,13 +110,24 @@ class Environment:
                 scarcity_factor = 1.5 + (0.5 - resource_ratio)
         
         # Calculate final regeneration amount with dynamic scaling
-        regeneration_amount = base_regeneration * population_factor * scarcity_factor
+        regeneration_amount = base_regeneration * population_factor * scarcity_factor * cycle_factor
         
         # Add regenerated resources
         self.resource_level += regeneration_amount
         
+        # Apply resource pulse if enabled and it's a pulse step
+        if (self.resource_pulse_enabled and 
+            self.resource_pulse_period > 0 and 
+            self.step_counter % self.resource_pulse_period == 0):
+            # Add pulse amount to resources
+            pulse_amount = self.resource_pulse_amount
+            self.resource_level += pulse_amount
+            regeneration_amount += pulse_amount
+        
         # Cap at maximum resource level
         if self.resource_level > self.max_resource_level:
+            excess = self.resource_level - self.max_resource_level
+            regeneration_amount -= excess  # Adjust for reporting purposes
             self.resource_level = self.max_resource_level
             
         # Record in history
@@ -139,8 +194,9 @@ class Environment:
             # Default pattern bonus
             pattern_bonus = 1.0
             
-        # Calculate final efficiency including pattern stability and pattern type bonus
-        efficiency = base_efficiency * pattern_bonus * (1 + protocell.pattern_stability)
+        # Calculate final efficiency including pattern stability (squared) and pattern type bonus
+        # This creates stronger selection pressure for stable patterns as requested
+        efficiency = base_efficiency * pattern_bonus * (1 + (protocell.pattern_stability * protocell.pattern_stability))
         
         # Calculate potential energy gain based on resource level and efficiency
         # Further increased base rate from 0.15 to 0.20 for even more enhanced energy acquisition
