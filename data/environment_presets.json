@@ -3008,5 +3008,765 @@
     },
     "created_at": "2025-03-31 14:26:08",
     "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_9286",
+    "name": "High Diversity Scenario 278",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 81,
+      "max_resource": 143,
+      "regeneration_rate": 44,
+      "initial_population": 26,
+      "min_population": 9,
+      "max_population": 61,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1206
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_1916",
+    "name": "High Diversity Scenario 380",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 103,
+      "max_resource": 114,
+      "regeneration_rate": 49,
+      "initial_population": 30,
+      "min_population": 15,
+      "max_population": 60,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 864
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_1595",
+    "name": "High Diversity Scenario 726",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 105,
+      "max_resource": 150,
+      "regeneration_rate": 40,
+      "initial_population": 32,
+      "min_population": 8,
+      "max_population": 60,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1229
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_6184",
+    "name": "High Diversity Scenario 485",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 98,
+      "max_resource": 142,
+      "regeneration_rate": 43,
+      "initial_population": 35,
+      "min_population": 9,
+      "max_population": 51,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 864
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_1779",
+    "name": "High Diversity Scenario 386",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 120,
+      "max_resource": 128,
+      "regeneration_rate": 41,
+      "initial_population": 37,
+      "min_population": 13,
+      "max_population": 60,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1260
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_1311",
+    "name": "High Diversity Scenario 288",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 113,
+      "max_resource": 143,
+      "regeneration_rate": 46,
+      "initial_population": 35,
+      "min_population": 13,
+      "max_population": 55,
+      "mutation_rate": 0.04,
+      "auto_repopulate": true,
+      "max_steps": 806
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_4573",
+    "name": "High Diversity Scenario 910",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 114,
+      "max_resource": 122,
+      "regeneration_rate": 49,
+      "initial_population": 35,
+      "min_population": 12,
+      "max_population": 57,
+      "mutation_rate": 0.04,
+      "auto_repopulate": true,
+      "max_steps": 862
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_5732",
+    "name": "High Diversity Scenario 514",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 110,
+      "max_resource": 125,
+      "regeneration_rate": 46,
+      "initial_population": 39,
+      "min_population": 13,
+      "max_population": 60,
+      "mutation_rate": 0.04,
+      "auto_repopulate": true,
+      "max_steps": 1326
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_2671",
+    "name": "High Diversity Scenario 372",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 102,
+      "max_resource": 132,
+      "regeneration_rate": 42,
+      "initial_population": 33,
+      "min_population": 8,
+      "max_population": 57,
+      "mutation_rate": 0.07,
+      "auto_repopulate": true,
+      "max_steps": 850
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_3316",
+    "name": "High Diversity Scenario 581",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 117,
+      "max_resource": 110,
+      "regeneration_rate": 47,
+      "initial_population": 38,
+      "min_population": 12,
+      "max_population": 45,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1356
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_3394",
+    "name": "High Diversity Scenario 780",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 97,
+      "max_resource": 112,
+      "regeneration_rate": 43,
+      "initial_population": 25,
+      "min_population": 11,
+      "max_population": 56,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1055
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_3743",
+    "name": "High Diversity Scenario 739",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 109,
+      "max_resource": 126,
+      "regeneration_rate": 49,
+      "initial_population": 27,
+      "min_population": 10,
+      "max_population": 54,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1420
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_6480",
+    "name": "High Diversity Scenario 437",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 116,
+      "max_resource": 134,
+      "regeneration_rate": 42,
+      "initial_population": 36,
+      "min_population": 8,
+      "max_population": 52,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1417
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_2422",
+    "name": "High Diversity Scenario 292",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 98,
+      "max_resource": 108,
+      "regeneration_rate": 48,
+      "initial_population": 40,
+      "min_population": 10,
+      "max_population": 63,
+      "mutation_rate": 0.04,
+      "auto_repopulate": true,
+      "max_steps": 1040
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_6384",
+    "name": "High Diversity Scenario 682",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 108,
+      "max_resource": 120,
+      "regeneration_rate": 46,
+      "initial_population": 30,
+      "min_population": 13,
+      "max_population": 59,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1113
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_6003",
+    "name": "High Diversity Scenario 687",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 108,
+      "max_resource": 106,
+      "regeneration_rate": 44,
+      "initial_population": 33,
+      "min_population": 8,
+      "max_population": 65,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "max_steps": 949
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_5197",
+    "name": "High Diversity Scenario 772",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 101,
+      "max_resource": 122,
+      "regeneration_rate": 50,
+      "initial_population": 26,
+      "min_population": 10,
+      "max_population": 47,
+      "mutation_rate": 0.07,
+      "auto_repopulate": true,
+      "max_steps": 844
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_2111",
+    "name": "High Diversity Scenario 302",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 91,
+      "max_resource": 100,
+      "regeneration_rate": 43,
+      "initial_population": 31,
+      "min_population": 14,
+      "max_population": 59,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "max_steps": 1487
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_7186",
+    "name": "High Diversity Scenario 577",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 107,
+      "max_resource": 116,
+      "regeneration_rate": 47,
+      "initial_population": 25,
+      "min_population": 15,
+      "max_population": 60,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "max_steps": 1057
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743448711_9383",
+    "name": "High Diversity Scenario 926",
+    "description": "Maximize genetic diversity in the protocell population (AI-generated)",
+    "parameters": {
+      "initial_resource": 91,
+      "max_resource": 134,
+      "regeneration_rate": 49,
+      "initial_population": 34,
+      "min_population": 10,
+      "max_population": 46,
+      "mutation_rate": 0.04,
+      "auto_repopulate": true,
+      "max_steps": 823
+    },
+    "created_at": "2025-03-31 19:18:31",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_9875",
+    "name": "Adaptive Survival Scenario 846",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 100,
+      "max_resource": 148,
+      "regeneration_rate": 48,
+      "initial_population": 40,
+      "min_population": 18,
+      "max_population": 82,
+      "mutation_rate": 0.08,
+      "auto_repopulate": true,
+      "division_threshold": 31,
+      "pattern_bonuses": true,
+      "max_steps": 1464
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_1516",
+    "name": "Adaptive Survival Scenario 957",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 105,
+      "max_resource": 125,
+      "regeneration_rate": 51,
+      "initial_population": 31,
+      "min_population": 14,
+      "max_population": 76,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "division_threshold": 32,
+      "pattern_bonuses": true,
+      "max_steps": 1210
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_4575",
+    "name": "Adaptive Survival Scenario 181",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 116,
+      "max_resource": 133,
+      "regeneration_rate": 51,
+      "initial_population": 31,
+      "min_population": 18,
+      "max_population": 80,
+      "mutation_rate": 0.07,
+      "auto_repopulate": true,
+      "division_threshold": 32,
+      "pattern_bonuses": true,
+      "max_steps": 1086
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_2449",
+    "name": "Adaptive Survival Scenario 496",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 100,
+      "max_resource": 138,
+      "regeneration_rate": 52,
+      "initial_population": 30,
+      "min_population": 13,
+      "max_population": 85,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "division_threshold": 30,
+      "pattern_bonuses": true,
+      "max_steps": 1410
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_6302",
+    "name": "Adaptive Survival Scenario 973",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 88,
+      "max_resource": 128,
+      "regeneration_rate": 52,
+      "initial_population": 38,
+      "min_population": 14,
+      "max_population": 83,
+      "mutation_rate": 0.07,
+      "auto_repopulate": true,
+      "division_threshold": 30,
+      "pattern_bonuses": true,
+      "max_steps": 916
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_3280",
+    "name": "Adaptive Survival Scenario 606",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 106,
+      "max_resource": 135,
+      "regeneration_rate": 53,
+      "initial_population": 39,
+      "min_population": 12,
+      "max_population": 80,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "division_threshold": 32,
+      "pattern_bonuses": true,
+      "max_steps": 1275
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_3369",
+    "name": "Adaptive Survival Scenario 970",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 96,
+      "max_resource": 137,
+      "regeneration_rate": 51,
+      "initial_population": 34,
+      "min_population": 12,
+      "max_population": 83,
+      "mutation_rate": 0.08,
+      "auto_repopulate": true,
+      "division_threshold": 30,
+      "pattern_bonuses": true,
+      "max_steps": 1208
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_7630",
+    "name": "Adaptive Survival Scenario 253",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 93,
+      "max_resource": 140,
+      "regeneration_rate": 51,
+      "initial_population": 35,
+      "min_population": 18,
+      "max_population": 86,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "division_threshold": 32,
+      "pattern_bonuses": true,
+      "max_steps": 1154
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_9373",
+    "name": "Adaptive Survival Scenario 202",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 114,
+      "max_resource": 136,
+      "regeneration_rate": 55,
+      "initial_population": 35,
+      "min_population": 18,
+      "max_population": 81,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "division_threshold": 30,
+      "pattern_bonuses": true,
+      "max_steps": 1237
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_2195",
+    "name": "Adaptive Survival Scenario 394",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 94,
+      "max_resource": 145,
+      "regeneration_rate": 47,
+      "initial_population": 38,
+      "min_population": 15,
+      "max_population": 81,
+      "mutation_rate": 0.07,
+      "auto_repopulate": true,
+      "division_threshold": 31,
+      "pattern_bonuses": true,
+      "max_steps": 1458
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_1819",
+    "name": "Adaptive Survival Scenario 886",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 93,
+      "max_resource": 144,
+      "regeneration_rate": 46,
+      "initial_population": 37,
+      "min_population": 13,
+      "max_population": 77,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "division_threshold": 31,
+      "pattern_bonuses": true,
+      "max_steps": 1494
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_2441",
+    "name": "Adaptive Survival Scenario 339",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 90,
+      "max_resource": 140,
+      "regeneration_rate": 54,
+      "initial_population": 37,
+      "min_population": 13,
+      "max_population": 70,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "division_threshold": 31,
+      "pattern_bonuses": true,
+      "max_steps": 1438
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_2445",
+    "name": "Adaptive Survival Scenario 641",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 91,
+      "max_resource": 134,
+      "regeneration_rate": 55,
+      "initial_population": 30,
+      "min_population": 12,
+      "max_population": 75,
+      "mutation_rate": 0.08,
+      "auto_repopulate": true,
+      "division_threshold": 31,
+      "pattern_bonuses": true,
+      "max_steps": 1255
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_5991",
+    "name": "Adaptive Survival Scenario 671",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 111,
+      "max_resource": 124,
+      "regeneration_rate": 55,
+      "initial_population": 30,
+      "min_population": 16,
+      "max_population": 84,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "division_threshold": 30,
+      "pattern_bonuses": true,
+      "max_steps": 1378
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_3609",
+    "name": "Adaptive Survival Scenario 716",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 109,
+      "max_resource": 145,
+      "regeneration_rate": 53,
+      "initial_population": 39,
+      "min_population": 15,
+      "max_population": 72,
+      "mutation_rate": 0.08,
+      "auto_repopulate": true,
+      "division_threshold": 31,
+      "pattern_bonuses": true,
+      "max_steps": 1365
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_7429",
+    "name": "Adaptive Survival Scenario 537",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 91,
+      "max_resource": 150,
+      "regeneration_rate": 51,
+      "initial_population": 38,
+      "min_population": 17,
+      "max_population": 83,
+      "mutation_rate": 0.07,
+      "auto_repopulate": true,
+      "division_threshold": 32,
+      "pattern_bonuses": true,
+      "max_steps": 1033
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_5503",
+    "name": "Adaptive Survival Scenario 125",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 111,
+      "max_resource": 121,
+      "regeneration_rate": 55,
+      "initial_population": 38,
+      "min_population": 15,
+      "max_population": 90,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "division_threshold": 30,
+      "pattern_bonuses": true,
+      "max_steps": 876
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_1979",
+    "name": "Adaptive Survival Scenario 716",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 120,
+      "max_resource": 123,
+      "regeneration_rate": 54,
+      "initial_population": 34,
+      "min_population": 14,
+      "max_population": 89,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "division_threshold": 32,
+      "pattern_bonuses": true,
+      "max_steps": 1322
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_8963",
+    "name": "Adaptive Survival Scenario 664",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 97,
+      "max_resource": 124,
+      "regeneration_rate": 47,
+      "initial_population": 36,
+      "min_population": 16,
+      "max_population": 89,
+      "mutation_rate": 0.06,
+      "auto_repopulate": true,
+      "division_threshold": 32,
+      "pattern_bonuses": true,
+      "max_steps": 864
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
+  },
+  {
+    "id": "preset_1743450389_6794",
+    "name": "Adaptive Survival Scenario 408",
+    "description": "Specialized adaptation settings with pattern diversity focus (AI-generated)",
+    "parameters": {
+      "initial_resource": 87,
+      "max_resource": 144,
+      "regeneration_rate": 47,
+      "initial_population": 34,
+      "min_population": 14,
+      "max_population": 70,
+      "mutation_rate": 0.05,
+      "auto_repopulate": true,
+      "division_threshold": 30,
+      "pattern_bonuses": true,
+      "max_steps": 1385
+    },
+    "created_at": "2025-03-31 19:46:29",
+    "is_ai_generated": true
   }
 ]

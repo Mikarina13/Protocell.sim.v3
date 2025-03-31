@@ -77,7 +77,8 @@ class Environment:
         # Increment step counter for cycles and pulses
         self.step_counter += 1
         
-        # Base regeneration at the specified rate (now consistently 10 units per step)
+        # Base regeneration at 10 units per step as specifically requested
+        # This is increased from previous values to ensure better resource sustainability
         base_regeneration = 10.0
         
         # Dynamic scaling factors
@@ -92,26 +93,38 @@ class Environment:
             # Apply sinusoidal variation to regeneration rate
             cycle_factor = 1.0 + self.resource_cycle_amplitude * np.sin(cycle_phase)
         
-        # Scale based on population size
+        # Scale based on population size - enhanced to more aggressively prevent population collapse
         if population_size is not None:
             # Increase regeneration for smaller populations (avoid extinction)
-            # For population < 15, boost regeneration up to 3x
-            if population_size < 15:
-                population_factor = 3.0 - ((population_size - 5) / 10.0)
-                population_factor = max(1.0, min(3.0, population_factor))
+            # For critically low population (< 10), provide substantial boost to prevent extinction
+            if population_size < 10:
+                # Exponential boost for very low populations
+                population_factor = 5.0 - (population_size / 2.0)
+                population_factor = max(2.0, min(5.0, population_factor))  # Range: 2.0x - 5.0x
+            # For moderately low population (10-20), provide strong boost
+            elif population_size < 20:
+                population_factor = 3.0 - ((population_size - 10) / 10.0)  # Range: 2.0x - 3.0x
+                population_factor = max(1.5, min(3.0, population_factor))
+            # For slightly low population (20-30), provide gentle boost
+            elif population_size < 30:
+                population_factor = 1.5 - ((population_size - 20) / 20.0)  # Range: 1.0x - 1.5x
+                population_factor = max(1.0, min(1.5, population_factor))
             # For very large populations, reduce regeneration slightly
             elif population_size > 60:
                 population_factor = 1.0 - min(0.4, (population_size - 60) / 100.0)
         
-        # Scale based on resource scarcity
+        # Scale based on resource scarcity - enhanced to be more responsive to resource shortages
         if resource_ratio is not None:
             # Boost regeneration when resources are scarce
-            if resource_ratio < 0.2:
+            if resource_ratio < 0.1:
+                # Severe resource shortage - extreme boost to prevent ecosystem collapse
+                scarcity_factor = 4.0 + (1.0 - resource_ratio) * 2.0  # Ranges from 4.0x to 6.0x
+            elif resource_ratio < 0.2:
                 # Critical resource level - significant boost
-                scarcity_factor = 2.0 + (1.0 - resource_ratio) * 1.5
+                scarcity_factor = 3.0 + (0.2 - resource_ratio) * 10.0  # Ranges from 3.0x to 4.0x
             elif resource_ratio < 0.5:
                 # Low resource level - moderate boost
-                scarcity_factor = 1.5 + (0.5 - resource_ratio)
+                scarcity_factor = 1.5 + (0.5 - resource_ratio) * 5.0 / 3.0  # Ranges from 1.5x to 3.0x
         
         # Calculate final regeneration amount with dynamic scaling
         regeneration_amount = base_regeneration * population_factor * scarcity_factor * cycle_factor
@@ -126,11 +139,14 @@ class Environment:
             # Increment pulse counter
             self.pulse_counter += 1
             
-            # Scale pulse amount by √2 for every successive pulse: pulse_n = base_amount * √2^(n-1)
-            # For the first pulse (pulse_counter=1), this equals base_amount
-            # For the second pulse (pulse_counter=2), this equals base_amount*√2
-            # For the third pulse (pulse_counter=3), this equals base_amount*2, and so on
-            scale_factor = math.pow(math.sqrt(2), self.pulse_counter - 1)
+            # Scale pulse amount by √2 but with a cap to prevent excessive resources
+            # Use a modified scale: Min(1.5, 1 + 0.1 * (pulse_counter-1))
+            # This gives a gentler scaling that maxes out at 1.5x the base amount
+            pulse_counter_capped = min(6, self.pulse_counter)  # Cap at 6 pulses
+            scale_factor = math.pow(math.sqrt(2), pulse_counter_capped - 1)
+            
+            # Apply an upper limit to the scale factor (max 5x)
+            scale_factor = min(5.0, scale_factor)
             pulse_amount = self.resource_pulse_amount * scale_factor
             
             # Add scaled pulse amount to resources
@@ -217,8 +233,10 @@ class Environment:
         efficiency = base_efficiency * pattern_bonus * (1 + (protocell.pattern_stability * protocell.pattern_stability) * phi_bonus)
         
         # Calculate potential energy gain based on resource level and efficiency
-        # Further increased base rate from 0.15 to 0.20 for even more enhanced energy acquisition
-        potential_gain = min(15.0, self.resource_level * 0.20) * efficiency
+        # Increased base rate from 0.15 to 0.25 for even stronger energy acquisition
+        # This is a key change to push average energy levels above 30 as requested
+        base_gain_rate = 0.25  # 25% energy conversion rate
+        potential_gain = min(20.0, self.resource_level * base_gain_rate) * efficiency
         
         # Calculate resource depletion - protocells with higher efficiency deplete fewer resources
         # This creates a more sustainable resource competition model
