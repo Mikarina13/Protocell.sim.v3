@@ -39,8 +39,11 @@ class Protocell:
         self.growth_stage = 0
         self.radius = 1.0
         
-        # Use the provided division threshold or default to a lower value (30) as recommended
-        self.division_threshold = division_threshold if division_threshold is not None else 20.0  # Lowered to 20 as recommended
+        # Calculate φ (phi) - Golden Ratio - the same way we did in Environment
+        phi = (1 + np.sqrt(5)) / 2  # Golden ratio (φ) ≈ 1.618
+        
+        # Use the provided division threshold or default to 80.9 (≈ 50 * φ) based on the golden ratio
+        self.division_threshold = division_threshold if division_threshold is not None else 80.9  # Based on 50 * φ
         
         # Decode genome to parameters
         self.parameters = self._decode_genome()
@@ -230,11 +233,13 @@ class Protocell:
         # Calculate energy ratio for adaptive behaviors
         energy_ratio = self.energy / self.max_energy
         
-        # Set explicit division threshold of 20 energy units as recommended for extremely aggressive settings
-        explicit_threshold = 20.0
+        # Use φ-based division threshold (50 * φ = 80.9)
+        # This is the same value we set in __init__, ensuring consistency
+        phi = (1 + np.sqrt(5)) / 2  # Golden ratio (φ) ≈ 1.618
+        phi_threshold = 50.0 * phi  # ≈ 80.9
         
-        # Size check with explicit threshold - no dynamic adjustment
-        size_check = self.radius >= explicit_threshold
+        # Size check with φ-based threshold - no dynamic adjustment
+        size_check = self.radius >= self.division_threshold
         
         # Energy check - ensure there's enough energy to divide and for offspring to survive
         # Estimate division cost - reduced from 10.0 to 8.0 to make division more viable
@@ -337,12 +342,16 @@ class Protocell:
         energy_efficiency = self.pattern_stability * 0.8  # Energy efficiency is linked to pattern stability
         maintanence_cost = 0.3 * (1.0 - energy_efficiency)  # Lower efficiency means higher maintenance cost
         
-        # Calculate division potential using explicit threshold (how close to division)
-        explicit_threshold = 20.0  # Same explicit threshold used in can_divide()
-        size_check = self.radius >= explicit_threshold
+        # Calculate division potential using φ-based threshold (how close to division)
+        # Use the same division_threshold value that was set in __init__
+        phi = (1 + np.sqrt(5)) / 2  # Golden ratio (φ) ≈ 1.618
+        phi_threshold = self.division_threshold  # Already set to 80.9 (≈ 50 * φ) in __init__
+        
+        # Size check with the same threshold used in can_divide
+        size_check = self.radius >= phi_threshold
         division_cost = 8.0 / self.pattern_stability
         energy_check = self.energy > (division_cost + 12.0)
-        division_potential = 1.0 if (size_check and energy_check) else (self.radius / explicit_threshold)
+        division_potential = 1.0 if (size_check and energy_check) else (self.radius / phi_threshold)
         
         return {
             'genome': self.genome,

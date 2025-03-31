@@ -18,16 +18,18 @@ class Environment:
         resource_pulse_period (int): Resource pulse period in steps
         resource_pulse_amount (float): Resource pulse amount
         step_counter (int): Counter for tracking steps for cycles and pulses
+        pulse_counter (int): Counter for tracking number of pulses for √2 scaling
+        phi (float): Golden ratio constant (φ)
     """
     
     def __init__(self, size=(100, 100), initial_resource=100.0, max_resource=100.0, 
                  regeneration_rate=60.0,  # Further increased to 60.0 as recommended for extremely aggressive resource regeneration
                  resource_cycle_enabled=True,   # Enable resource cycles by default
-                 resource_cycle_period=20,      # 20-step cycle period as requested
+                 resource_cycle_period=31,      # 31-step cycle period based on π (≈ π * 10)
                  resource_cycle_amplitude=0.3,  # 30% amplitude for resource cycles
                  resource_pulse_enabled=True,   # Enable resource pulses by default
-                 resource_pulse_period=20,      # Pulse every 20 steps as requested
-                 resource_pulse_amount=20.0):   # Add 20 units per pulse
+                 resource_pulse_period=31,      # Pulse every 31 steps aligned with Pi
+                 resource_pulse_amount=20.0):   # Base amount for pulses, will be scaled by √2
         """
         Initialize the environment with resource parameters.
         
@@ -57,6 +59,8 @@ class Environment:
         self.resource_pulse_period = resource_pulse_period
         self.resource_pulse_amount = resource_pulse_amount
         self.step_counter = 0
+        self.pulse_counter = 0  # Counter for number of pulses (for √2 scaling)
+        self.phi = (1 + math.sqrt(5)) / 2  # Golden ratio (φ) ≈ 1.618
         
     def regenerate_resources(self, population_size=None, resource_ratio=None):
         """
@@ -119,10 +123,22 @@ class Environment:
         if (self.resource_pulse_enabled and 
             self.resource_pulse_period > 0 and 
             self.step_counter % self.resource_pulse_period == 0):
-            # Add pulse amount to resources
-            pulse_amount = self.resource_pulse_amount
+            # Increment pulse counter
+            self.pulse_counter += 1
+            
+            # Scale pulse amount by √2 for every successive pulse: pulse_n = base_amount * √2^(n-1)
+            # For the first pulse (pulse_counter=1), this equals base_amount
+            # For the second pulse (pulse_counter=2), this equals base_amount*√2
+            # For the third pulse (pulse_counter=3), this equals base_amount*2, and so on
+            scale_factor = math.pow(math.sqrt(2), self.pulse_counter - 1)
+            pulse_amount = self.resource_pulse_amount * scale_factor
+            
+            # Add scaled pulse amount to resources
             self.resource_level += pulse_amount
             regeneration_amount += pulse_amount
+            
+            # Log the pulse event
+            print(f"Resource Pulse #{self.pulse_counter}: Added {pulse_amount:.2f} resources (scale: {scale_factor:.2f})")
         
         # Cap at maximum resource level
         if self.resource_level > self.max_resource_level:
@@ -195,8 +211,10 @@ class Environment:
             pattern_bonus = 1.0
             
         # Calculate final efficiency including pattern stability (squared) and pattern type bonus
-        # This creates stronger selection pressure for stable patterns as requested
-        efficiency = base_efficiency * pattern_bonus * (1 + (protocell.pattern_stability * protocell.pattern_stability))
+        # Now modified to include φ: bonus = (stability)^2 * exp(-|stability - φ|)
+        # This creates stronger selection pressure for stable patterns, with an extra boost for patterns near φ
+        phi_bonus = math.exp(-abs(protocell.pattern_stability - self.phi))
+        efficiency = base_efficiency * pattern_bonus * (1 + (protocell.pattern_stability * protocell.pattern_stability) * phi_bonus)
         
         # Calculate potential energy gain based on resource level and efficiency
         # Further increased base rate from 0.15 to 0.20 for even more enhanced energy acquisition
